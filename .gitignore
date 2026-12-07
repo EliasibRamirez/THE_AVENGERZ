@@ -3,6 +3,10 @@ data/*
 !data/README.md
 *.npz
 *.csv
+/A22_FINAL_REFIT_RESULTADOS.zip
+/A22_FINAL_REFIT/
+/models/A22_FINAL_REFIT_RESULTADOS.zip
+/models/A22_FINAL_REFIT/
 
 # Caché del GFS y salidas del producto
 gfs_cache.npz

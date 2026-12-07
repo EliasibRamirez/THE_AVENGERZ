@@ -1,139 +1,116 @@
-# Hackathon IA PUCP 2026 · Repositorio base
+# THE AVENGERZ · Pronóstico agrícola para la Cordillera Blanca
 
-**DSC PUCP × Grupo de Inteligencia Artificial PUCP (IA-PUCP)**
+THE AVENGERZ ayuda a productores y técnicos agrícolas a identificar **dónde y cuándo se pronostican temperaturas bajo 0 °C**. En un terreno montañoso, una misma celda de un pronóstico global puede abarcar valles, laderas y cotas muy distintas. El producto combina una interfaz de análisis geográfico con un modelo de *downscaling* diseñado para proyectar el pronóstico sobre la grilla de referencia WRF de la competencia.
 
-Convierte el pronóstico global del clima (GFS, ~27 km) en mapas de alta resolución (3 km) de humedad, temperatura y viento para la Cordillera Blanca, y llévalo a un producto que le sirva a alguien real.
+**Estado de esta versión:** el dashboard funciona con GFS operativo de Open-Meteo. La integración A22 está implementada, con el paquete final identificado, y aún requiere inferencia con los pesos reales y comparación numérica. A23 TerrainFiLM sigue sin integrarse.
 
-> **Lleva tu modelo más allá de la métrica.**
-
-Este repositorio es la **plantilla de tu equipo**: tiene la estructura, el starter del modelo y un ejemplo de producto que ya corre. Las reglas completas están en las **bases** y el detalle de cómo participar, en la **Guía del participante**. Si hay una contradicción, prevalecen las bases.
-
-## 0. Crea el repositorio de tu equipo
-
-1. Arriba a la derecha, haz clic en **Use this template → Create a new repository**.
-2. Créalo en la cuenta de un integrante, **público**, con el nombre que quieran.
-3. Agrega a los demás integrantes como colaboradores (*Settings → Collaborators*).
-4. Clónalo y trabaja ahí. La URL de ese repositorio es tu entregable B.
-
-## Estructura
+## Arquitectura y flujo de datos
 
 ```text
-├── README.md               ← esta guía (reemplázala por la de tu producto al final)
-├── REPORTE_PRODUCTO.md     ← reporte que completa tu equipo
+Open-Meteo / GFS Global
+  → Descarga, validación y caché de la grilla 17×13
+  → Alineación horaria, lags, normalización y contexto topográfico
+  → Ensemble A22 Core/Wind (GeoUNet + GeoFNO)
+  → Pronóstico en la grilla de referencia WRF 70×35
+  → Streamlit / Plotly: mapas, series e indicadores de heladas
+```
+
+El controlador conecta el servicio GFS con el predictor y la vista. La ruta GFS alimenta directamente el dashboard cuando el modelo neuronal está pendiente o falla. A22 aprende la transformación hacia los campos de referencia WRF. La aplicación ejecuta la red y proyecta su salida sobre esa grilla.
+
+| Variable | Contrato de inferencia | Presentación |
+|---|---|---|
+| `RH` | Humedad relativa en % | % |
+| `T` | Temperatura en kelvin | °C |
+| `U` | Componente zonal del viento en m/s | m/s, con signo |
+| `V` | Componente meridional del viento en m/s | m/s, con signo |
+
+La entrada tiene **221 centros GFS en una grilla 17×13 de 0,25°**. Su espaciado nominal en el dominio es de unos 27–28 km. La salida tiene **2.450 centros WRF en una grilla 70×35**. Las coordenadas oficiales de `static.npz` dan aproximadamente **2,99–3,01 km entre centros vecinos**, con una conversión esférica local. El espaciado describe la malla, mientras que la exactitud meteorológica requiere evaluación aparte. El sistema conserva los timestamps en UTC y la interfaz muestra hora de Lima. [Contrato y archivos de datos](data/README.md)
+
+## Funciones del dashboard
+
+- Selección por localidad o coordenadas y horizontes de 6, 12, 24 o 48 horas, según cobertura.
+- Mapas de temperatura, humedad y viento U/V con cartografía oscura o topográfica, hora seleccionable y valor por celda.
+- Área inicial de 5×5 celdas GFS y rectángulo editable con aplicación, cancelación y restablecimiento. El intervalo térmico inclusivo se aplica a una décima de °C y se combina con el área. Ambos filtros afectan solo al mapa.
+- Tarjetas de temperatura mínima, hora local de mínima, riesgo en la celda consultada y cobertura. Series horarias y un mapa de celdas bajo 0 °C con las horas de máxima afectación simultánea.
+- Identificación de la fuente y fecha de descarga. Comparación GFS–WRF con la misma hora y escala, habilitada cuando la aplicación obtiene una salida neuronal válida.
+
+## Estructura del proyecto
+
+```text
+THE_AVENGERZ/
+├── streamlit_app.py             # Punto de entrada del dashboard
+├── .streamlit/config.toml       # Tema y configuración de Streamlit
+├── app/
+│   ├── dashboard/               # Vista, controlador, mapas, CSS y editor geográfico
+│   ├── modelo/                  # Contrato, artefactos, arquitecturas e inferencia A22
+│   ├── gfs_forecast.py          # Adaptador de Open-Meteo
+│   ├── servicios_a22.py        # Cobertura, caché y servicio de pronóstico
+│   ├── pronostico_a22.py       # CLI de pronóstico y mapa de heladas
+│   ├── comparar_a22.py         # Comparación numérica con la referencia de Kaggle
+│   └── ejemplo_producto.py     # Ejemplo de la plantilla y cálculo de heladas
+├── train/starter_notebook.ipynb # Notebook inicial de la competencia
+├── data/README.md               # Datos oficiales y convenciones
+├── models/README.md             # Identificación y rutas de artefactos
+├── tests/                      # Pruebas de inferencia, dashboard y editor
 ├── requirements.txt
-├── data/                   ← aquí bajas la data de Kaggle (no se sube a GitHub)
-├── train/
-│   └── starter_notebook.ipynb   ← de la data oficial al submission.csv (score ≈ 0.40)
-├── models/                 ← pesos de tu modelo final
-└── app/                    ← tu producto
-    ├── gfs_forecast.py     ← descarga el pronóstico GFS en el formato de tu modelo
-    └── ejemplo_producto.py ← ejemplo de punta a punta: GFS → modelo → alerta de heladas
+├── A22_FASE1.md                 # Guía de inferencia y paridad A22
+└── REPORTE_PRODUCTO.md          # Reporte para evaluación
 ```
 
-## 1. Baja la data (desde Kaggle)
+El árbol muestra el estado de trabajo local. El commit `8789db4` contiene la plantilla inicial. Para ejecutar el producto se necesita el árbol con el dashboard, el modelo y las pruebas. El notebook final de A22 y los artefactos de Kaggle se conservan por separado. El entorno `.venv/` y las salidas de ejecución en `app/salidas/` son locales.
 
-La data **no está en este repositorio** (pesa más de lo que GitHub acepta). Bájala desde la pestaña *Data* de la competencia o con la API de Kaggle, desde la raíz del repositorio:
+**Tecnologías.** Python 3.12, NumPy, pandas, Requests y PyTorch para datos e inferencia. Streamlit y Plotly para el dashboard. Leaflet, CARTO y Esri para edición y cartografía. Matplotlib para la CLI. Jupyter para notebooks y Node.js para las pruebas JavaScript del editor.
 
-```bash
-pip install kaggle
-kaggle competitions download -c hackathon-ia-pucp-2026
-unzip hackathon-ia-pucp-2026.zip -d data/
+## Instalación y ejecución local
+
+Desde la raíz del proyecto, en PowerShell:
+
+1. Instala Python 3.12. Para ejecutar la suite del editor, instala también Node.js con soporte para `node --test`.
+2. Crea el entorno e instala las dependencias declaradas.
+
+   ```powershell
+   py -3.12 -m venv .venv
+   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+   ```
+
+3. Arranca Streamlit.
+
+   ```powershell
+   .\.venv\Scripts\python.exe -m streamlit run streamlit_app.py --server.address 127.0.0.1
+   ```
+
+4. Abre [el dashboard local](http://127.0.0.1:8501), elige ubicación y horizonte, y pulsa **Consultar pronóstico**. Open-Meteo, las teselas y la biblioteca Leaflet del editor requieren conexión.
+
+### Artefactos para intentar la inferencia A22
+
+GFS se puede consultar sin pesos. Para probar la ruta A22, configura el ZIP de **Final Refit** y el `static.npz` oficial antes de iniciar Streamlit. Si ambos están en `models/A22_FINAL_REFIT_RESULTADOS.zip` y `data/static.npz`, las rutas predeterminadas son suficientes. Para usar los archivos fuera del repositorio, por ejemplo en Descargas:
+
+```powershell
+$datos = Join-Path $env:USERPROFILE 'Downloads'
+$env:A22_ARTIFACTS = Join-Path $datos 'A22_FINAL_REFIT_RESULTADOS.zip'
+$env:A22_STATIC = Join-Path $datos 'static.npz'
+.\.venv\Scripts\python.exe -m streamlit run streamlit_app.py --server.address 127.0.0.1
 ```
 
-| Archivo | Contenido |
+Para reproducir la comparación con Kaggle se requieren además `train.npz`, `test.npz` y la referencia `test_predictions_A22_FINAL.npz` del mismo ZIP. Registra dispositivo, versión de PyTorch y tolerancia al reportar el resultado. [Inventario y rutas de artefactos](models/README.md) · [CLI y comparación A22](A22_FASE1.md)
+
+### Pruebas
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+node --test tests/editor_area.test.mjs
+```
+
+Las suites cubren el contrato temporal y espacial, mezclas, cobertura GFS, filtros del dashboard y movimiento y redimensionamiento del área. Las pruebas de interfaz con salidas WRF de prueba comprueban el comportamiento de la vista.
+
+## Estado y limitaciones
+
+| Estado | Evidencia o requisito |
 |---|---|
-| `train.npz` | `X` (2935, 17, 13, 4) GFS · `Y` (2935, 70, 35, 4) WRF · `times` — 18 feb a 30 jun 2024 |
-| `test.npz` | `X` (792, 17, 13, 4) · `times` — 2 jul a 4 ago 2024 (sin `Y`: eso es lo que predices) |
-| `static.npz` | `dem` (70, 35) en metros y las coordenadas de ambas grillas |
-| `sample_submission.csv` | Formato de envío, lleno con la climatología (score 0) |
+| **Verificado** | Consulta GFS real y visualización de 221 celdas. Verificación en Chrome del editor, aplicación, cancelación y restablecimiento. La última ejecución registrada antes de esta revisión documental aprobó 31 pruebas de Python y 3 de JavaScript. |
+| **Disponible** | Pronóstico GFS en el dashboard. La CLI y el controlador A22 están implementados para cargar los artefactos requeridos. |
+| **Pendiente de validación** | Ejecutar A22 con los 20 checkpoints finales, contrastar la salida con Kaggle y verificar el mapa WRF con inferencia real. |
+| **Integración pendiente** | A23 TerrainFiLM requiere un paquete final identificado, la decisión de variante, paridad numérica y adaptación del cargador. |
+| **Limitaciones operativas** | GFS operativo y los insumos históricos de Kaggle pueden diferir. La disponibilidad depende de Open-Meteo y de la cobertura de los lags. El umbral de 0 °C se aplica a temperatura prevista por celda. El riesgo agronómico también depende del cultivo, la exposición y las condiciones del predio. |
 
-**Convenciones**
-
-- Variables, en este orden: `RH` (%), `T` (K), `U` (m/s), `V` (m/s).
-- GFS 17×13: **fila 0 = norte**. WRF y DEM 70×35: **fila 0 = sur**. Columna 0 = oeste en ambas.
-- `times` en formato `YYYYMMDDHH` y en **UTC** (hora de Perú = UTC − 5).
-- Valida con un corte temporal (por ejemplo, las últimas 2 semanas de junio). **Nunca** con un split aleatorio.
-
-## 2. Entrena tu modelo (`train/`)
-
-```bash
-python -m venv .venv && source .venv/bin/activate   # en Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-jupyter notebook train/starter_notebook.ipynb
-```
-
-El starter carga la data de `data/`, valida con la métrica oficial, entrena una CNN chica con el relieve, genera `submission.csv` y guarda los pesos en `models/modelo.pt`. También corre en Kaggle (pestaña *Code* de la competencia, con *GPU T4*) o en Google Colab.
-
-Úsalo como punto de partida: tu versión final debe quedar en `train/` como un **notebook reproducible** que, corrido de principio a fin solo con la data oficial, entrene tu modelo y genere el `submission.csv` de tu submission final.
-
-## 3. Construye tu producto (`app/`)
-
-Tu producto usa **el mismo modelo** con el que compites en Kaggle, alimentado con el pronóstico GFS de Open-Meteo. Alrededor puedes agregar lo que quieras: LLMs, traducción, alertas, otras fuentes de datos.
-
-```python
-from gfs_forecast import get_gfs_forecast, make_windows
-
-X, times = get_gfs_forecast(forecast_hours=48, cache_path="gfs_cache.npz")
-# X: (horas, 17, 13, 4) = RH (%), T (K), U, V (m/s) · times en UTC
-Xw, tw = make_windows(X, times)   # (horas, 3, 17, 13, 4) = [t-2, t-1, t]
-# normaliza igual que en tu entrenamiento y pásalo a tu modelo
-
-# Fechas pasadas (opcional, solo para el producto):
-Xp, tp = get_gfs_forecast(start_date="2026-07-01", end_date="2026-07-07")
-```
-
-Prueba el ejemplo de punta a punta (necesita `data/static.npz`):
-
-```bash
-python app/ejemplo_producto.py
-```
-
-Genera `app/salidas/alerta_heladas.png`. Luego reemplaza la función `predecir()` por tu modelo, cargando los pesos de `models/`, y construye tu producto sobre esa base (o reemplázalo por completo).
-
-**Usa caché.** Cada descarga de la grilla completa cuenta como ~221 llamadas al plan gratis de Open-Meteo (5,000 por hora). Guarda el resultado y refréscalo cada 1 a 6 horas; no descargues en cada consulta del usuario.
-
-**Regla de datos:** `gfs_forecast.py` es solo para el producto. Para entrenar y para la submission de Kaggle solo se puede usar la data oficial de la competencia.
-
-## 4. Lo que debe tener tu repositorio al entregar
-
-- [ ] `README.md` reescrito para tu producto: qué hace y para quién, cómo instalarlo y ejecutarlo en pocos pasos, el link al video pitch y los integrantes del equipo.
-- [ ] **Un notebook reproducible de entrenamiento** en `train/` que, corrido de principio a fin solo con la data oficial, entrene tu modelo y genere el `submission.csv` de tu submission final. Fija las semillas, usa rutas relativas y déjalo con las salidas guardadas. Debe poder correr en Kaggle o Colab. Con nombre `submission_notebook.ipynb`
-- [ ] **Los pesos del modelo** en `models/`. Guarda solo los pesos, no el estado del optimizador. Si aun así pasan de 100 MB (el límite de GitHub), súbelos a Google Drive o Hugging Face, con acceso para cualquiera con el link, y pon el link en el README.
-- [ ] El código del producto en `app/`, que carga **esos mismos pesos**.
-- [ ] `requirements.txt` con las versiones de las librerías que usaste.
-- [ ] Ninguna clave de API en el código: usa variables de entorno.
-- [ ] `REPORTE_PRODUCTO.md` completo (ver abajo).
-
-### El reporte del producto
-
-Completa `REPORTE_PRODUCTO.md` respondiendo sus 6 preguntas, de forma breve:
-
-1. ¿Qué modelo o arquitectura usaron?
-2. ¿Para quién es y qué problema le resuelve?
-3. ¿Cuál es la propuesta de valor del producto?
-4. ¿Por qué tu producto es diferente a algo usual?
-5. ¿Cómo usa el producto la salida de tu modelo?
-6. Limitaciones y próximos pasos.
-
-El jurado lo lee durante la preselección: es la forma más rápida de que entienda tu solución antes de ver el video.
-
-## Fechas clave (hora de Lima)
-
-| Hito | Fecha |
-|---|---|
-| Cierre de inscripciones | lun 7 dic, 23:59 |
-| **Cierre de Kaggle y entregables** | **mar 8 dic, 23:59** |
-| Anuncio de finalistas | jue 10 dic |
-| Final presencial | sáb 12 dic, 2:00–5:00 p. m., auditorio de FACI (PUCP) |
-
-## Referencia
-
-Carhuancho, C., Villanueva, E., Yarlequé, C., Principe, R. E., & Castromonte, M. (2025). *Generating high-resolution climate data in the Andes using artificial intelligence: A lightweight alternative to the WRF model.* Artificial Intelligence in Geosciences, 6, 100143. https://doi.org/10.1016/j.aiig.2025.100143
-
-La data de esta competencia fue reprocesada para el reto: no compares tus resultados con las métricas del paper.
-
-## Contacto
-
-DSC PUCP · dsc.pucp@gmail.com · Daniel Malca, organizador · daniel.malca@pucp.edu.pe
-
-Dudas sobre la data o las reglas: en el grupo de participantes.
+[Reporte del producto](REPORTE_PRODUCTO.md)
