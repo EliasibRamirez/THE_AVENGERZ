@@ -1,29 +1,10 @@
-"""
-Hackathon IA PUCP 2026 · Pronóstico GFS actual para tu producto.
+"""Hackathon IA PUCP 2026: proveedor GFS operativo mediante Open-Meteo.
 
-Descarga el pronóstico GFS más reciente desde Open-Meteo (gratis, sin API key) en el
-MISMO formato que el input X de la competencia:
-
-    X: (horas, 17, 13, 4)  ->  RH (%), T (K), U (m/s), V (m/s)
-    grilla 0.25°: lat -7.25 a -11.25 (fila 0 = norte), lon -79.0 a -76.0 (columna 0 = oeste)
-    times: 'YYYYMMDDHH' en UTC
-
-Uso:
-    from gfs_forecast import get_gfs_forecast, make_windows
-    X, times = get_gfs_forecast(forecast_hours=48)      # incluye 2 horas pasadas para la ventana t-2..t
-    Xw, tw = make_windows(X, times)                     # (horas, 3, 17, 13, 4) = [t-2, t-1, t]
-    Xp, tp = get_gfs_forecast(start_date="2026-07-01", end_date="2026-07-07")  # fechas pasadas
-    # ...normaliza igual que en tu entrenamiento y pásalo a tu modelo
-
-Requisitos: pip install numpy requests
-
-Límites del plan gratis de Open-Meteo: ~600 llamadas/min, 5,000/hora, 10,000/día.
-Cada descarga de la grilla completa cuenta como ~221 llamadas (una por punto).
-=> En tu producto, NO descargues en cada request del usuario: guarda el resultado
-   (cache) y refréscalo cada 1–6 horas. El GFS se actualiza 4 veces al día.
-
-Regla de la hackathon: esta función es SOLO para el producto (datos actuales).
-No la uses para bajar más data de entrenamiento ni para la submission de Kaggle.
+Devuelve RH (%), T (K), U/V (m/s) en (H,17,13,4), con horas UTC.
+El flujo A22 utiliza app.pronostico_operativo: contexto de t-6 a t+2,
+muestreo nativo sin ajuste por elevacion y cache de procedencia versionada.
+make_windows conserva la API de tres pasos del starter; A22 no la utiliza.
+Las consultas son exclusivas del producto, no de entrenamiento ni submissions.
 """
 import os
 import time
@@ -41,8 +22,8 @@ LONS = np.round(np.arange(-79.0, -76.0 + 1e-9, 0.25), 2)    # 13, columna 0 = oe
 assert len(LATS) == 17 and len(LONS) == 13
 
 
-def _fetch_chunk(lats, lons, past_hours, forecast_hours, start_date=None, end_date=None, retries=5,
-                 native_grid=False):
+def _fetch_chunk(lats, lons, past_hours, forecast_hours, start_date=None, end_date=None, retries=2,
+                 native_grid=False, deadline=None):
     import requests
 
     params = {
@@ -51,6 +32,7 @@ def _fetch_chunk(lats, lons, past_hours, forecast_hours, start_date=None, end_da
         "hourly": HOURLY,
         "models": "gfs_global",
         "wind_speed_unit": "ms",
+        "temperature_unit": "celsius",
         "timezone": "GMT",
     }
     if native_grid:
@@ -61,20 +43,33 @@ def _fetch_chunk(lats, lons, past_hours, forecast_hours, start_date=None, end_da
     else:            # pronóstico actual
         url = API
         params.update(past_hours=past_hours, forecast_hours=forecast_hours)
+    deadline = deadline if deadline is not None else time.monotonic() + 30.0
     for intento in range(retries):
-        r = requests.get(url, params=params, timeout=60)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("Se agotó el tiempo de consulta GFS (30 s por consulta por defecto).")
+        try:
+            r = requests.get(url, params=params, timeout=(min(3.0, remaining / 2), min(6.0, remaining / 2)))
+        except (requests.Timeout, requests.ConnectionError):
+            if intento + 1 == retries:
+                raise
+            continue
         if r.status_code == 200:
             js = r.json()
             return js if isinstance(js, list) else [js]
-        if r.status_code == 429:  # límite de la API: espera y reintenta
-            time.sleep(30 * (intento + 1))
+        if r.status_code in (429, 500, 502, 503, 504):
+            if intento + 1 < retries:
+                remaining = deadline - time.monotonic()
+                if remaining > 0:
+                    time.sleep(min(0.5, remaining))
             continue
         r.raise_for_status()
     raise RuntimeError("Open-Meteo no respondió después de varios intentos (¿límite de la API?).")
 
 
 def get_gfs_forecast(forecast_hours=48, past_hours=2, start_date=None, end_date=None,
-                     chunk=50, cache_path=None, cache_max_age_h=1.0, native_grid=False):
+                     chunk=50, cache_path=None, cache_max_age_h=1.0, native_grid=False,
+                     request_budget_s=30.0):
     """
     Devuelve (X, times):
       X     : np.ndarray float32 (H, 17, 13, 4) con RH (%), T (K), U, V (m/s)
@@ -87,25 +82,36 @@ def get_gfs_forecast(forecast_hours=48, past_hours=2, start_date=None, end_date=
     cache_path     : si se da (p. ej. 'gfs_cache.npz'), reusa la descarga si tiene menos de cache_max_age_h horas.
     native_grid    : muestrea la celda GFS Global más cercana sin ajuste por elevación ni caché interno.
     """
+    if not np.isfinite(request_budget_s) or request_budget_s <= 0 or not isinstance(chunk, int) or chunk < 1:
+        raise ValueError("El presupuesto de consulta y el tamaño de lote deben ser positivos.")
+    deadline = time.monotonic() + request_budget_s
     if cache_path and not native_grid and not start_date and os.path.exists(cache_path):
         age_h = (time.time() - os.path.getmtime(cache_path)) / 3600
         if age_h < cache_max_age_h:
-            d = np.load(cache_path)
-            return d["X"], d["times"]
+            with np.load(cache_path, allow_pickle=False) as data:
+                return data["X"], data["times"]
 
     LA, LO = np.meshgrid(LATS, LONS, indexing="ij")
     pts = list(zip(LA.ravel().tolist(), LO.ravel().tolist()))
     series, times = {}, None
     for i in range(0, len(pts), chunk):
+        if time.monotonic() >= deadline:
+            raise TimeoutError("Se agotó el presupuesto de tiempo de la consulta GFS.")
         sub = pts[i:i + chunk]
         js = _fetch_chunk([a for a, _ in sub], [b for _, b in sub], past_hours, forecast_hours,
-                          start_date, end_date, native_grid=native_grid)
+                          start_date, end_date, native_grid=native_grid, deadline=deadline)
         if len(js) != len(sub):
             raise ValueError("Open-Meteo devolvió una grilla GFS incompleta.")
         if start_date and i + chunk < len(pts):
-            time.sleep(5)   # rangos largos pesan más en el límite de la API
+            time.sleep(min(0.5, max(0, deadline - time.monotonic())))
         for (a, b), j in zip(sub, js):
             h = j["hourly"]
+            units = j.get("hourly_units")
+            if units is not None and any(units.get(key) != expected for key, expected in {
+                "temperature_2m": "°C", "relative_humidity_2m": "%",
+                "wind_speed_10m": "m/s", "wind_direction_10m": "°",
+            }.items()):
+                raise ValueError("Open-Meteo devolvió unidades incompatibles con RH/T/U/V.")
             if native_grid and not (
                 abs(float(j["latitude"]) - a) < 0.063 and abs(float(j["longitude"]) - b) < 0.063
             ):

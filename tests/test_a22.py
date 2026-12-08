@@ -1,3 +1,7 @@
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -9,11 +13,16 @@ import torch
 from app.ejemplo_producto import alerta_heladas
 from app.gfs_forecast import LATS, LONS, get_gfs_forecast
 from app.modelo.arquitecturas import clip_physical, make_model
-from app.modelo.artefactos import A22Artifacts, ArtifactError, STAT_SHAPES, member_name
-from app.modelo.contrato import ALPHA_WIND, ARCHS, BRANCHES, FINAL_SEEDS, W15
+from app.modelo.artefactos import (
+    A22Artifacts, ArtifactError, CONFIG, MANIFEST, NORMALIZATION, SPEC_KEYS, STAT_SHAPES, member_name,
+)
+from app.modelo.contrato import (
+    ALPHA_WIND, ARCHS, BRANCHES, EXPECTED_HASHES, FINAL_SEEDS, LAGS, SCREENING_SIGNATURE, VARS, VERSION, W15,
+)
 from app.modelo.mezcla import blend_architectures, mix_core_wind, validate_prediction
 from app.modelo.preprocesamiento import make_features, prepare_inputs, upsample_gfs
-from app.servicios_a22 import CoverageError, validate_coverage
+from app.pronostico_operativo import cache_metadata, get_operational_inputs as fetch_operational_inputs
+from app.servicios_a22 import CoverageError, get_operational_inputs, validate_coverage
 
 
 class PreprocessingTests(unittest.TestCase):
@@ -65,6 +74,21 @@ class PreprocessingTests(unittest.TestCase):
         np.testing.assert_array_equal(out[0, 0, 0], [1600, 1601, 1602, 1603])
         np.testing.assert_array_equal(out[0, -1, -1], [48, 49, 50, 51])
 
+    def test_invalid_model_input_and_output_arrays(self):
+        with self.assertRaises(ValueError):
+            prepare_inputs(self.source[:, :-1], self.times, [self.times[2]])
+        source = self.source.copy()
+        source[2, 0, 0, 0] = np.nan
+        with self.assertRaises(ValueError):
+            prepare_inputs(source, self.times, [self.times[2]])
+        prediction = np.zeros((1, 70, 35, 4), dtype=np.float32)
+        prediction[..., 1] = 273.15
+        with self.assertRaisesRegex(ValueError, "forma incorrecta"):
+            validate_prediction(prediction[:, :-1], 1)
+        prediction[0, 0, 0, 0] = np.nan
+        with self.assertRaisesRegex(ValueError, "no finitos"):
+            validate_prediction(prediction, 1)
+
 
 class EnsembleTests(unittest.TestCase):
     def test_architectures_preserve_mos_and_checkpoint_layout(self):
@@ -112,6 +136,12 @@ class EnsembleTests(unittest.TestCase):
         minimum, times, frost = alerta_heladas(output, ["2024070101", "2024070102"])
         self.assertTrue(np.all(minimum < 0) and frost.all())
         self.assertTrue(np.all(times == "2024070102"))
+        # El indicador también debe funcionar cuando solo está disponible GFS (17×13).
+        gfs = np.zeros((2, 17, 13, 4), dtype=np.float32)
+        gfs[..., 1] = 272.0
+        gfs_minimum, _, gfs_frost = alerta_heladas(gfs, ["2024070101", "2024070102"])
+        self.assertEqual(gfs_minimum.shape, (17, 13))
+        self.assertTrue(gfs_frost.all())
         with self.assertRaises(ValueError):
             validate_prediction(unclipped.numpy(), 2)
 
@@ -165,6 +195,168 @@ class ProviderTests(unittest.TestCase):
                 ]):
                     with self.assertRaisesRegex(ValueError, reason):
                         get_gfs_forecast(native_grid=True, chunk=2)
+
+    def test_native_grid_drops_incomplete_hour_with_matching_timestamp(self):
+        def fetch(lats, lons, *args, **kwargs):
+            replies = [self.response(lat, lon) for lat, lon in zip(lats, lons)]
+            for reply in replies:
+                hourly = reply["hourly"]
+                hourly["time"].append("2024-07-01T07:00")
+                for key in hourly.keys() - {"time"}:
+                    hourly[key].append(hourly[key][0])
+                if reply["latitude"] == LATS[0] and reply["longitude"] == LONS[0]:
+                    hourly["temperature_2m"][0] = None
+            return replies
+
+        with patch("app.gfs_forecast._fetch_chunk", side_effect=fetch):
+            values, times = get_gfs_forecast(native_grid=True)
+        self.assertEqual(times.tolist(), ["2024070107"])
+        self.assertEqual(values.shape, (1, 17, 13, 4))
+        self.assertTrue(np.isfinite(values).all())
+
+    def test_native_grid_rejects_non_hourly_timestamp(self):
+        def fetch(lats, lons, *args, **kwargs):
+            return [self.response(lat, lon, "2024-07-01T06:15") for lat, lon in zip(lats, lons)]
+
+        with patch("app.gfs_forecast._fetch_chunk", side_effect=fetch):
+            with self.assertRaisesRegex(ValueError, "cadencia horaria UTC"):
+                get_gfs_forecast(native_grid=True)
+
+
+class OperationalCacheTests(unittest.TestCase):
+    def test_reuses_valid_cache_and_refreshes_expired_or_incomplete_cache(self):
+        now = datetime(2024, 7, 1, 6, 35, tzinfo=timezone.utc)
+        times = np.asarray([f"20240701{h:02d}" for h in range(10)])
+        source = np.zeros((len(times), 17, 13, 4), dtype=np.float32)
+        replacement = source + 1
+        for scenario in ("fresh", "expired", "incomplete"):
+            with self.subTest(scenario=scenario), TemporaryDirectory() as tmp:
+                path = Path(tmp) / "cache.npz"
+                last = -2 if scenario == "incomplete" else len(times)
+                np.savez_compressed(path, X=source[:last], times=times[:last], metadata=cache_metadata())
+                age = 3601 if scenario == "expired" else 5
+                os.utime(path, (now.timestamp() - age,) * 2)
+                with (
+                    patch("app.pronostico_operativo.datetime") as clock,
+                    patch("app.pronostico_operativo.time.time", return_value=now.timestamp()),
+                    patch("app.pronostico_operativo.get_gfs_forecast", return_value=(replacement, times)) as fetch,
+                ):
+                    clock.now.return_value = now
+                    values, stamps, targets = get_operational_inputs(2, path)
+                np.testing.assert_array_equal(stamps, times)
+                np.testing.assert_array_equal(targets, ["2024070106", "2024070107"])
+                if scenario == "fresh":
+                    fetch.assert_not_called()
+                    np.testing.assert_array_equal(values, source)
+                else:
+                    fetch.assert_called_once_with(forecast_hours=4, past_hours=7, native_grid=True)
+                    np.testing.assert_array_equal(values, replacement)
+                    with np.load(path, allow_pickle=False) as saved:
+                        np.testing.assert_array_equal(saved["X"], replacement)
+                        np.testing.assert_array_equal(saved["times"], times)
+
+    def test_corrupt_recent_cache_is_replaced_only_after_valid_download(self):
+        now = datetime(2024, 7, 1, 6, 35, tzinfo=timezone.utc)
+        times = np.asarray([f"20240701{h:02d}" for h in range(10)])
+        source = np.zeros((len(times), 17, 13, 4), dtype=np.float32)
+        broken = b"PK\x03\x04 truncated"
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cache.npz"
+            path.write_bytes(broken)
+            os.utime(path, (now.timestamp(),) * 2)
+            with (
+                patch("app.pronostico_operativo.datetime") as clock,
+                patch("app.pronostico_operativo.time.time", return_value=now.timestamp()),
+                patch("app.pronostico_operativo.get_gfs_forecast") as fetch,
+            ):
+                clock.now.return_value = now
+                fetch.side_effect = OSError("descarga interrumpida")
+                with self.assertRaisesRegex(OSError, "descarga interrumpida"):
+                    fetch_operational_inputs(2, path)
+                self.assertEqual(path.read_bytes(), broken)
+                self.assertEqual(list(Path(tmp).iterdir()), [path])
+
+                fetch.side_effect = None
+                fetch.return_value = (source, times)
+                values, stamps, targets = fetch_operational_inputs(2, path)
+                self.assertEqual(fetch.call_count, 2)
+                np.testing.assert_array_equal(targets, ["2024070106", "2024070107"])
+                with np.load(path, allow_pickle=False) as saved:
+                    np.testing.assert_array_equal(saved["X"], values)
+                    np.testing.assert_array_equal(saved["times"], stamps)
+
+    def test_interrupted_write_preserves_previous_cache(self):
+        now = datetime(2024, 7, 1, 6, 35, tzinfo=timezone.utc)
+        times = np.asarray([f"20240701{h:02d}" for h in range(10)])
+        source = np.zeros((len(times), 17, 13, 4), dtype=np.float32)
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cache.npz"
+            np.savez_compressed(path, X=source, times=times)
+            original = path.read_bytes()
+            os.utime(path, (now.timestamp() - 3601,) * 2)
+
+            def interrupted(temporary, **arrays):
+                temporary.write_bytes(b"partial")
+                raise OSError("escritura interrumpida")
+
+            with (
+                patch("app.pronostico_operativo.datetime") as clock,
+                patch("app.pronostico_operativo.time.time", return_value=now.timestamp()),
+                patch("app.pronostico_operativo.get_gfs_forecast", return_value=(source + 1, times)),
+                patch("app.pronostico_operativo.np.savez_compressed", side_effect=interrupted),
+            ):
+                clock.now.return_value = now
+                with self.assertRaisesRegex(OSError, "escritura interrumpida"):
+                    fetch_operational_inputs(2, path)
+            self.assertEqual(path.read_bytes(), original)
+            self.assertEqual(list(Path(tmp).iterdir()), [path])
+
+
+class ArtifactValidationTests(unittest.TestCase):
+    def test_validates_config_manifest_and_normalizer(self):
+        config = dict.fromkeys(SPEC_KEYS)
+        config.update(
+            status="completed", version=VERSION, screening_signature=SCREENING_SIGNATURE,
+            input_hashes=EXPECTED_HASHES, final_seeds=FINAL_SEEDS, lags=LAGS, branches=BRANCHES,
+            architectures=ARCHS, W15=W15.tolist(), alpha_wind=ALPHA_WIND.tolist(),
+        )
+        spec = {key: config[key] for key in SPEC_KEYS}
+        config["signature"] = hashlib.sha256(json.dumps(spec, sort_keys=True).encode()).hexdigest()
+        manifest = dict(signature=config["signature"], version=VERSION, members_expected=20, members_completed=20)
+        arrays = dict(
+            lags=LAGS, variables=VARS, W15=W15, alpha_wind=ALPHA_WIND,
+            grid=np.zeros((70, 35, 2), dtype=np.float32), geo=np.zeros((11, 70, 35), dtype=np.float32),
+            geo_mu=np.zeros((11, 1, 1), dtype=np.float32), geo_sd=np.ones((11, 1, 1), dtype=np.float32),
+        )
+        arrays.update({
+            f"{branch}_{key}": np.ones(shape, dtype=np.float32)
+            for branch in BRANCHES for key, shape in STAT_SHAPES.items()
+        })
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "models").mkdir()
+            for branch in BRANCHES:
+                for arch in ARCHS:
+                    for seed in FINAL_SEEDS:
+                        (root / member_name(branch, arch, seed)).touch()
+            (root / CONFIG).write_text(json.dumps(config), encoding="utf-8")
+            (root / MANIFEST).write_text(json.dumps(manifest), encoding="utf-8")
+            np.savez_compressed(root / NORMALIZATION, **arrays)
+            package = A22Artifacts(root)
+            self.assertEqual(package.signature, config["signature"])
+            self.assertEqual(package.grid.shape, (70, 35, 2))
+
+            (root / CONFIG).write_text(json.dumps(dict(config, signature="modified")), encoding="utf-8")
+            with self.assertRaisesRegex(ArtifactError, "configuraci"):
+                A22Artifacts(root)
+            (root / CONFIG).write_text(json.dumps(config), encoding="utf-8")
+            (root / MANIFEST).write_text(json.dumps(dict(manifest, members_completed=19)), encoding="utf-8")
+            with self.assertRaisesRegex(ArtifactError, "20 miembros"):
+                A22Artifacts(root)
+            (root / MANIFEST).write_text(json.dumps(manifest), encoding="utf-8")
+            np.savez_compressed(root / NORMALIZATION, **dict(arrays, grid=arrays["grid"][:-1]))
+            with self.assertRaisesRegex(ArtifactError, "normalización A22: grid"):
+                A22Artifacts(root)
 
 
 if __name__ == "__main__":

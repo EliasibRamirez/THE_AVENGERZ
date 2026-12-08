@@ -13,6 +13,9 @@ from app.dashboard.geografia import Area, default_area, domain, validate_area
 from app.dashboard.infraestructura import LocalPaths
 from app.dashboard.modelo import ForecastGrid, ForecastSnapshot, frost_peak, temperature_mask
 from app.gfs_forecast import LATS, LONS
+from app.modelo.adaptador_a22 import A22Predictor
+from app.prediccion import ModelInfo, UNITS, VARIABLES as FORECAST_VARIABLES, WRFPrediction
+from app.predictores import PREDICTORS, select_predictor
 
 
 TIMES = ("2026120804", "2026120805")
@@ -26,26 +29,132 @@ def fixture_snapshot(wrf=None):
     )
     return ForecastSnapshot(
         TIMES, datetime.now(timezone.utc), ForecastGrid("GFS original", LATS, LONS, values),
-        wrf, "Inferencia A22 pendiente." if wrf is None else None,
+        wrf, "Inferencia A22 pendiente." if wrf is None else None, A22Predictor.info,
     )
 
 
+class TestPredictor:
+    info = ModelInfo("simulado", "Predictor simulado", "test-1")
+
+    def availability(self):
+        return None
+
+    def predict(self, inputs):
+        np.testing.assert_array_equal(inputs.latitudes, LATS)
+        np.testing.assert_array_equal(inputs.longitudes, LONS)
+        self.inputs = inputs
+        values = np.broadcast_to([70, 283.15, -2, 4], (len(inputs.target_times), 70, 35, 4))
+        return WRFPrediction(
+            values, np.linspace(-10, -8, 70), np.linspace(-78, -77, 35), tuple(inputs.target_times),
+        )
+
+
 class DashboardControllerTests(unittest.TestCase):
+    def test_default_predictor_and_a22_path_overrides(self):
+        with patch.dict("os.environ", {"A22_ARTIFACTS": "paquete.zip", "A22_STATIC": "geografia.npz"}, clear=True):
+            predictor, error = select_predictor()
+        self.assertIsInstance(predictor, A22Predictor)
+        self.assertEqual(predictor.info.key, "a22")
+        self.assertEqual(predictor.artifacts, Path("paquete.zip"))
+        self.assertEqual(predictor.static, Path("geografia.npz"))
+        self.assertIsNone(error)
+
+    def test_registered_predictor_preserves_wrf_contract(self):
+        source = fixture_snapshot().gfs.values
+        times = np.asarray(TIMES)
+        with TemporaryDirectory() as tmp:
+            paths = LocalPaths(Path(tmp) / "cache.npz")
+            paths.cache.touch()
+            with (
+                patch.dict(PREDICTORS, {"simulado": TestPredictor}),
+                patch.dict("os.environ", {"AVENGERZ_MODEL": " Simulado "}),
+                patch("app.dashboard.controlador.get_operational_inputs", return_value=(source, times, times)),
+            ):
+                predictor, error = select_predictor()
+                snapshot = query_forecast(2, paths, predictor, error)
+        self.assertIsNone(snapshot.model_error)
+        self.assertEqual(snapshot.model, TestPredictor.info)
+        self.assertEqual(snapshot.times, TIMES)
+        self.assertIs(predictor.inputs.source, source)
+        self.assertEqual(snapshot.wrf.label, "Predictor simulado · WRF")
+        self.assertEqual(snapshot.wrf.values.shape, (2, 70, 35, 4))
+        self.assertEqual(tuple(zip(FORECAST_VARIABLES, UNITS)), (
+            ("RH", "%"), ("T", "K"), ("U", "m/s"), ("V", "m/s"),
+        ))
+        for variable, value in (("RH", 70), ("T", 10), ("U", -2), ("V", 4)):
+            self.assertAlmostEqual(snapshot.wrf.field(variable)[0, 0, 0], value)
+
+    def test_wrf_rejects_reversed_latitudes_and_misaligned_times(self):
+        good = WRFPrediction(
+            np.broadcast_to([70, 283.15, -2, 4], (2, 70, 35, 4)),
+            np.linspace(-10, -8, 70), np.linspace(-78, -77, 35), TIMES,
+        )
+        with self.assertRaisesRegex(ValueError, "horas objetivo"):
+            WRFPrediction(good.values, good.latitudes, good.longitudes, TIMES[::-1]).validate(TIMES)
+        with self.assertRaisesRegex(ValueError, "sur a norte"):
+            WRFPrediction(good.values, good.latitudes[::-1], good.longitudes, TIMES).validate(TIMES)
+
+    def test_a22_missing_lags_preserves_gfs_only(self):
+        source = fixture_snapshot().gfs.values
+        times = np.asarray(TIMES)
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            paths = LocalPaths(root / "cache.npz")
+            predictor = A22Predictor(root / "a22.zip", root / "static.npz")
+            for path in (predictor.artifacts, predictor.static, paths.cache):
+                path.touch()
+            with (
+                patch("app.dashboard.controlador.get_operational_inputs", return_value=(source, times, times)),
+                patch("app.modelo.adaptador_a22.A22Artifacts") as loader,
+            ):
+                snapshot = query_forecast(2, paths, predictor)
+            loader.assert_not_called()
+        self.assertIsNone(snapshot.wrf)
+        self.assertIn("lags A22", snapshot.model_error)
+        np.testing.assert_array_equal(snapshot.gfs.values, source)
+
+    def test_prediction_error_preserves_gfs(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            paths = LocalPaths(root / "cache.npz")
+            predictor = A22Predictor(root / "model.zip", root / "static.npz")
+            for path in (predictor.artifacts, predictor.static, paths.cache):
+                path.touch()
+            source = fixture_snapshot().gfs.values
+            times = np.asarray(TIMES)
+            with (
+                patch("app.dashboard.controlador.get_operational_inputs", return_value=(source, times, times)),
+                patch("app.modelo.adaptador_a22.validate_coverage"),
+                patch("app.modelo.adaptador_a22.A22Artifacts"),
+                patch("app.modelo.adaptador_a22.load_geography"),
+                patch("app.modelo.inferencia.A22Ensemble") as ensemble,
+            ):
+                predict = ensemble.return_value.predict
+                predict.side_effect = RuntimeError("fallo de predicción simulado")
+                snapshot = query_forecast(2, paths, predictor)
+            predict.assert_called_once()
+            np.testing.assert_array_equal(snapshot.gfs.values, source)
+            self.assertEqual(snapshot.times, TIMES)
+            self.assertIsNone(snapshot.wrf)
+            self.assertIn("fallo de predicción simulado", snapshot.model_error)
+
     def test_missing_package_keeps_only_gfs_and_uses_valid_times(self):
         with TemporaryDirectory() as tmp:
-            paths = LocalPaths(Path(tmp) / "missing.zip", Path(tmp) / "static.npz", Path(tmp) / "cache.npz")
+            root = Path(tmp)
+            paths = LocalPaths(root / "cache.npz")
+            predictor = A22Predictor(root / "missing.zip", root / "static.npz")
             paths.cache.touch()
             fixture = fixture_snapshot()
             source = np.concatenate((fixture.gfs.values[:1] + 10, fixture.gfs.values), axis=0)
             stamps = np.asarray(["2026120803", *TIMES])
             with patch("app.dashboard.controlador.get_operational_inputs", return_value=(
                 source, stamps, np.asarray(TIMES),
-            )) as operational, patch("app.dashboard.controlador.A22Artifacts") as loader:
-                snapshot = query_forecast(2, paths)
+            )) as operational, patch("app.modelo.adaptador_a22.A22Artifacts") as loader:
+                snapshot = query_forecast(2, paths, predictor)
             operational.assert_called_once_with(2, paths.cache)
             loader.assert_not_called()
             self.assertIsNone(snapshot.wrf)
-            self.assertIn("pendiente", snapshot.a22_error)
+            self.assertIn("pendiente", snapshot.model_error)
             np.testing.assert_array_equal(snapshot.gfs.values, fixture.gfs.values)
             self.assertEqual(snapshot.times, TIMES)
             self.assertAlmostEqual(snapshot.updated_at.timestamp(), paths.cache.stat().st_mtime, places=5)
@@ -53,22 +162,27 @@ class DashboardControllerTests(unittest.TestCase):
     def test_invalid_package_preserves_gfs(self):
         with TemporaryDirectory() as tmp:
             local = Path(tmp)
-            paths = LocalPaths(local / "broken.zip", local / "static.npz", local / "cache.npz")
-            for path in (paths.artifacts, paths.static, paths.cache):
+            paths = LocalPaths(local / "cache.npz")
+            predictor = A22Predictor(local / "broken.zip", local / "static.npz")
+            for path in (predictor.artifacts, predictor.static, paths.cache):
                 path.touch()
             fixture = fixture_snapshot()
-            with patch("app.dashboard.controlador.get_operational_inputs", return_value=(
-                fixture.gfs.values, np.asarray(TIMES), np.asarray(TIMES),
-            )):
-                result = query_forecast(2, paths)
+            with (
+                patch("app.dashboard.controlador.get_operational_inputs", return_value=(
+                    fixture.gfs.values, np.asarray(TIMES), np.asarray(TIMES),
+                )),
+                patch("app.modelo.adaptador_a22.validate_coverage"),
+            ):
+                result = query_forecast(2, paths, predictor)
             self.assertIsNone(result.wrf)
-            self.assertIn("No se pudo ejecutar A22", result.a22_error)
+            self.assertIn("No se pudo ejecutar A22", result.model_error)
 
     def test_wrf_uses_same_gfs_context_and_target_times(self):
         with TemporaryDirectory() as tmp:
             local = Path(tmp)
-            paths = LocalPaths(local / "a22.zip", local / "static.npz", local / "cache.npz")
-            for path in (paths.artifacts, paths.static, paths.cache):
+            paths = LocalPaths(local / "cache.npz")
+            predictor = A22Predictor(local / "a22.zip", local / "static.npz")
+            for path in (predictor.artifacts, predictor.static, paths.cache):
                 path.touch()
             fixture = fixture_snapshot()
             source = fixture.gfs.values
@@ -77,21 +191,33 @@ class DashboardControllerTests(unittest.TestCase):
             prediction = np.broadcast_to(source[:, :1, :1], (2, 70, 35, 4))
             with (
                 patch("app.dashboard.controlador.get_operational_inputs", return_value=(source, times, times)),
-                patch("app.dashboard.controlador.A22Artifacts"),
-                patch("app.dashboard.controlador.load_geography", return_value=geography),
+                patch("app.modelo.adaptador_a22.validate_coverage") as coverage,
+                patch("app.modelo.adaptador_a22.A22Artifacts"),
+                patch("app.modelo.adaptador_a22.load_geography", return_value=geography),
                 patch("app.modelo.inferencia.A22Ensemble") as ensemble,
             ):
                 ensemble.return_value.predict.return_value = prediction
-                result = query_forecast(2, paths)
+                result = query_forecast(2, paths, predictor)
+            coverage.assert_called_once_with(source, times, times)
             actual_source, actual_times, actual_targets = ensemble.return_value.predict.call_args.args
             self.assertIs(actual_source, source)
             self.assertIs(actual_times, times)
             self.assertIs(actual_targets, times)
-            self.assertIsNone(result.a22_error)
+            self.assertIsNone(result.model_error)
             self.assertIs(result.wrf.values, prediction)
 
 
 class DashboardGraphicsTests(unittest.TestCase):
+    def test_thermal_mask_normal_and_exact_intervals(self):
+        field = np.array([[4.9, 5, 10, 15, 15.1, np.nan]])
+        bounds = (4.9, 15.1)
+        np.testing.assert_array_equal(
+            temperature_mask(field, 5, 15, bounds), [[False, True, True, True, False, False]],
+        )
+        np.testing.assert_array_equal(
+            temperature_mask(field, 10, 10, bounds), [[False, False, True, False, False, False]],
+        )
+
     def test_default_area_has_five_by_five_cells_even_at_domain_edge(self):
         grid = fixture_snapshot().gfs
         for position in [(-9.53, -77.53), (LATS[0], LONS[0]), (LATS[-1], LONS[-1])]:
@@ -210,6 +336,58 @@ class DashboardGraphicsTests(unittest.TestCase):
 
 
 class DashboardViewTests(unittest.TestCase):
+    def test_unknown_model_warns_and_displays_gfs(self):
+        with TemporaryDirectory() as tmp:
+            paths = LocalPaths(Path(tmp) / "cache.npz")
+            paths.cache.touch()
+            fixture = fixture_snapshot()
+            with (
+                patch.dict("os.environ", {"AVENGERZ_MODEL": "a23"}),
+                patch("app.dashboard.vista.LocalPaths", return_value=paths),
+                patch("app.dashboard.controlador.get_operational_inputs", return_value=(
+                    fixture.gfs.values, np.asarray(TIMES), np.asarray(TIMES),
+                )),
+            ):
+                app = AppTest.from_file(APP).run()
+                self.assertIn("Modelo no implementado: a23", app.sidebar.warning[0].value)
+                self.assertFalse(app.button[0].click().run().exception)
+            self.assertEqual(app.metric[0].value, "-1.0 °C")
+            self.assertIn("Modelo no implementado: a23", app.sidebar.warning[0].value)
+            self.assertIsNone(app.session_state["av_forecast"].wrf)
+
+    def test_registered_predictor_labels_show_name_and_version(self):
+        fixture = fixture_snapshot()
+        with TemporaryDirectory() as tmp:
+            paths = LocalPaths(Path(tmp) / "cache.npz")
+            paths.cache.touch()
+            with (
+                patch.dict(PREDICTORS, {"simulado": TestPredictor}),
+                patch.dict("os.environ", {"AVENGERZ_MODEL": "simulado"}),
+                patch("app.dashboard.vista.LocalPaths", return_value=paths),
+                patch("app.dashboard.controlador.get_operational_inputs", return_value=(
+                    fixture.gfs.values, np.asarray(TIMES), np.asarray(TIMES),
+                )),
+            ):
+                app = AppTest.from_file(APP).run()
+                self.assertFalse(app.button[0].click().run().exception)
+            self.assertTrue(any("WRF / Predictor simulado · Disponible" in item.value for item in app.markdown))
+            self.assertTrue(any("test-1" in item.value for item in app.caption))
+
+    def test_custom_location_and_horizon_are_used_on_submission(self):
+        with patch("app.dashboard.vista.query_forecast", return_value=fixture_snapshot()) as query:
+            app = AppTest.from_file(APP).run()
+            next(widget for widget in app.selectbox if widget.label == "Ubicación").set_value("Coordenadas").run()
+            next(widget for widget in app.number_input if widget.label == "Latitud").set_value(-9.75)
+            next(widget for widget in app.number_input if widget.label == "Longitud").set_value(-78.0)
+            next(widget for widget in app.selectbox if widget.label == "Horizonte solicitado").set_value(12).run()
+            query.assert_not_called()
+            next(widget for widget in app.button if widget.label == "Consultar pronóstico").click().run()
+            query.assert_called_once()
+            self.assertEqual(query.call_args.args[0], 12)
+            self.assertFalse(app.exception)
+            self.assertEqual(app.session_state["av_area_position"], (-9.75, -78.0))
+            self.assertEqual(app.session_state["av_area"], default_area(fixture_snapshot().gfs, (-9.75, -78.0)))
+
     def test_area_apply_cancel_and_combined_reset(self):
         with patch("app.dashboard.vista.query_forecast", return_value=fixture_snapshot()), patch(
             "app.dashboard.vista.edit_area", return_value=None,
@@ -255,7 +433,7 @@ class DashboardViewTests(unittest.TestCase):
             self.assertTrue(any("Temperatura: 25 de 25" in item.value for item in app.caption))
 
     def test_initial_state_avoids_network_and_leaves_metrics_empty(self):
-        with patch("app.dashboard.vista.a22_availability", return_value="Inferencia A22 pendiente."), patch(
+        with patch("app.modelo.adaptador_a22.A22Predictor.availability", return_value="Inferencia A22 pendiente."), patch(
             "app.dashboard.vista.query_forecast",
         ) as query:
             app = AppTest.from_file(APP).run()

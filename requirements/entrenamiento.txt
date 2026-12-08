@@ -1,0 +1,10 @@
+# Notebook inicial. Perfil independiente del dashboard.
+-c windows-py314.txt
+numpy==2.5.5
+pandas==3.1.2
+# pandas usa tzdata en Windows.
+tzdata==2026.6
+torch==2.15.0
+matplotlib==3.11.2
+# Perfil opcional; no se instala para ejecutar el producto ni sus pruebas.
+jupyterlab==4.6.7

@@ -1,0 +1,3 @@
+# Suite Python completa: unittest (stdlib), Streamlit AppTest y PyTorch.
+-r modelo.txt
+# Suite JavaScript: Node.js con node --test, sin paquetes npm.

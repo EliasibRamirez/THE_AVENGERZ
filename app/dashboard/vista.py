@@ -9,7 +9,8 @@ import numpy as np
 import streamlit as st
 
 from ..gfs_forecast import LATS, LONS
-from .controlador import a22_availability, query_forecast
+from ..predictores import select_predictor
+from .controlador import query_forecast
 from .editor_area import edit_area
 from .geografia import default_area, domain, validate_area
 from .graficos import TEMPERATURE_SCALE, field_scale, format_hour, map_figure, weather_series
@@ -30,7 +31,7 @@ def stale(snapshot):
     return (datetime.now(timezone.utc) - snapshot.updated_at).total_seconds() >= 3600
 
 
-def header(snapshot, location, failed):
+def header(snapshot, location, failed, model_name, model_error):
     if failed:
         gfs, variant = "Consulta GFS fallida", "issue"
     elif snapshot is None:
@@ -38,14 +39,15 @@ def header(snapshot, location, failed):
     else:
         gfs, variant = ("GFS por actualizar", "wait") if stale(snapshot) else ("GFS disponible", "live")
     ready = snapshot is not None and snapshot.wrf is not None
-    model = "WRF / A22 disponible" if ready else "WRF / A22 pendiente"
+    state = "disponible" if ready else ("no disponible" if model_error else "pendiente")
+    model = f"WRF / {model_name} {state}"
     update_text = f" · Descarga GFS {format_hour(snapshot.updated_at)} Lima" if snapshot is not None else ""
     st.html(f"""
 <header class="av-heading">
   <div><h1>Pronóstico agrícola</h1><p>Inteligencia meteorológica para la agricultura de montaña</p>
   <p><strong>{escape(location)}</strong>{update_text}</p></div>
   <div class="av-status"><span class="av-chip {variant}">{gfs}</span>
-  <span class="av-chip {'live' if ready else 'wait'}">{model}</span></div>
+  <span class="av-chip {'live' if ready else 'wait'}">{escape(model)}</span></div>
 </header>""")
 
 
@@ -282,10 +284,9 @@ def show_snapshot(snapshot, location, position):
 
 
 def show_comparison(snapshot, position, variable, index, hour, unit, scale):
-    if snapshot.wrf is None:
-        model = "Pendiente"
-    else:
-        model = "Disponible"
+    info = snapshot.model
+    name = info.name if info is not None else "Modelo neuronal"
+    state = "Disponible" if snapshot.wrf is not None else ("No disponible" if snapshot.model_error else "Pendiente")
     baseline, corrected = st.columns(2)
     with baseline:
         with st.container(border=True):
@@ -293,10 +294,11 @@ def show_comparison(snapshot, position, variable, index, hour, unit, scale):
             st.caption("Open-Meteo · 17×13 · 221 celdas")
     with corrected:
         with st.container(border=True):
-            st.markdown(f"**WRF / A22 · {model}**")
-            st.caption("Grilla prevista de 70×35 · ≈3 km" if snapshot.wrf is None else "Grilla 70×35 · ≈3 km")
+            st.markdown(f"**WRF / {name} · {state}**")
+            grid = "Grilla prevista de 70×35 · ≈3 km" if snapshot.wrf is None else "Grilla 70×35 · ≈3 km"
+            st.caption(f"{grid} · {info.version}" if info is not None else grid)
     if snapshot.wrf is None:
-        st.info("La comparación se habilitará cuando A22 genere su pronóstico WRF.")
+        st.info("La comparación se habilitará cuando el predictor genere su pronóstico WRF.")
         return
 
     fields = (snapshot.gfs.field(variable)[index], snapshot.wrf.field(variable)[index])
@@ -311,24 +313,33 @@ def show_comparison(snapshot, position, variable, index, hour, unit, scale):
 def render():
     st.set_page_config(page_title="THE AVENGERZ · Pronóstico agrícola", layout="wide")
     st.html(f"<style>{CSS.read_text(encoding='utf-8')}</style>")
-    paths = LocalPaths.from_environment()
+    paths = LocalPaths()
+    predictor, selection_error = select_predictor()
     location, position, horizon, submit = controls()
     if submit:
-        st.session_state.pop("av_forecast", None)
         st.session_state.pop("av_error", None)
-        for key in TEMPERATURE_KEYS:
-            st.session_state.pop(key, None)
-        st.session_state.pop("av_area_position", None)
-        with st.spinner("Consultando GFS y comprobando el estado de A22…"):
+        with st.spinner("Consultando GFS y comprobando el predictor…"):
             try:
-                st.session_state.av_forecast = query_forecast(horizon, paths)
+                replacement = query_forecast(horizon, paths, predictor, selection_error)
             except (OSError, ValueError, RuntimeError, KeyError, TypeError) as exc:
                 st.session_state.av_error = f"No se pudo obtener el pronóstico GFS. {exc}"
+                if st.session_state.get("av_forecast") is not None:
+                    st.session_state.av_error += " Se conserva la última consulta; comprueba su fecha y hora."
+            else:
+                st.session_state.av_forecast = replacement
+                for key in TEMPERATURE_KEYS:
+                    st.session_state.pop(key, None)
+                st.session_state.pop("av_area_position", None)
 
     snapshot = st.session_state.get("av_forecast")
     failed = st.session_state.get("av_error")
-    header(snapshot, location, failed)
-    error = snapshot.a22_error if snapshot is not None else a22_availability(paths)
+    if snapshot is not None:
+        info = snapshot.model
+        error = snapshot.model_error
+    else:
+        info = predictor.info if predictor is not None else None
+        error = predictor.availability() if predictor is not None else selection_error
+    header(snapshot, location, failed, info.name if info is not None else "Modelo neuronal", error)
     if error:
         with st.sidebar:
             st.warning(error)

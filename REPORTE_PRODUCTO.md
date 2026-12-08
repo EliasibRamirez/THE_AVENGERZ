@@ -1,39 +1,66 @@
 # Reporte del producto · THE AVENGERZ
 
-**Producto** · Pronóstico agrícola local para la Cordillera Blanca. [Instalación y ejecución](README.md)
+**Producto:** pronóstico agrícola local para la Cordillera Blanca.
 
-**Integrantes y video pitch** · Pendientes de consignar en la entrega.
+**Equipo:** THE AVENGERZ.
 
-## 1. ¿Qué modelo o arquitectura usaron?
+**Modelo integrado:** A22 Final Refit.
 
-Implementamos la inferencia de **A22 Final Refit**, un ensemble de reducción de escala con GeoUNet y GeoFNO en dos ramas. Core usa MOS multivariable con prior identidad y cuatro salidas escalares. Wind añade una cabeza vectorial para U/V y pondera más los errores del viento. Cada combinación de rama y arquitectura tiene cinco semillas. Se promedian las semillas, se mezclan las arquitecturas con W15 y se integra el especialista de viento con pesos congelados. El modelo recibe GFS con seis lags, máscaras de disponibilidad, características cíclicas de hora y día y once canales topográficos. La función objetivo combina MSE y RMSE normalizados con una penalización de humedad fuera del intervalo físico.
+**Repositorio:** [EliasibRamirez/THE_AVENGERZ](https://github.com/EliasibRamirez/THE_AVENGERZ).
 
-El *screening* eligió la mezcla con mayo y la comprobó con cortes de junio y auditoría histórica. La configuración del refit registra mejoras del *screening* de **+0,003107**, **+0,002967** y **+0,001523** frente a Core en esos periodos, medidas con la métrica de competición. La auditoría histórica pertenece a los datos oficiales de entrenamiento y ya había sido examinada. El ZIP del refit incluye **20 checkpoints**, con **141.339.850 bytes** en conjunto sin compresión del ZIP, y registra una Tesla T4 para la ejecución del notebook. Quedan pendientes de consignar el score público verificado, el recuento de parámetros, la latencia operativa de 24 horas y la paridad aplicación–Kaggle. [Verificación A22](A22_FASE1.md)
+## Problema y usuarios
 
-## 2. ¿Para quién es y qué problema le resuelve?
+Agricultores, cooperativas y técnicos necesitan organizar la vigilancia de condiciones frías por ubicación y hora. El relieve andino introduce diferencias que una grilla global puede representar de forma limitada. El producto permite explorar un pronóstico regional y priorizar observación de campo; no sustituye sensores ni criterio agronómico.
 
-Está dirigido a productores, técnicos agrícolas y responsables de monitoreo de parcelas en la Cordillera Blanca. En terrenos con diferencias de altitud dentro de una misma celda GFS, un pronóstico regional deja incertidumbre sobre qué zonas conviene vigilar primero y en qué parte de la noche puede bajar la temperatura de 0 °C.
+## Funciones implementadas
 
-El dashboard permite ubicar un sector de interés, revisar su mínima prevista y su hora en Lima, y comparar esa lectura con las celdas cercanas. Así, el usuario puede decidir dónde concentrar la observación de campo y cuándo revisar sensores o activar su protocolo local de heladas.
+Consulta GFS Global mediante Open-Meteo; predicción A22 de RH, temperatura y viento U/V; mapas y series; mínima prevista y su hora; conteo de celdas bajo 0 °C; localidades y coordenadas; edición del área; filtro térmico; comparación GFS/WRF con escala común.
 
-## 3. ¿Cuál es la propuesta de valor del producto?
+Los indicadores de riesgo se calculan sobre el dominio, las series sobre la celda próxima a la ubicación y los filtros sobre el mapa principal. La interfaz informa la cobertura y antigüedad de la consulta. Un fallo de actualización conserva los resultados anteriores; un fallo del predictor conserva GFS sin fabricar una capa regional.
 
-THE AVENGERZ reúne en una misma consulta la mínima prevista, su hora, las zonas bajo 0 °C y la cobertura de los datos. El usuario puede delimitar el área que le interesa y filtrar por intervalo térmico para concentrarse en las celdas que requieren seguimiento. La interfaz informa la fuente y la fecha de descarga para que el usuario sepa qué pronóstico está observando.
+## Arquitectura y selección
 
-## 4. ¿Por qué tu producto es diferente a algo usual?
+A22 integra Core y Wind. Cada rama combina GeoUNet y GeoFNO con cinco semillas: 20 checkpoints. Wind incluye una cabeza vectorial U/V y convoluciones multiescala. Se conservan los pesos, arquitectura, normalización, lags y mezclas congeladas originales.
 
-El producto combina análisis territorial y temporal. Se puede mover y redimensionar un área sobre el mapa, contar sus celdas y explorar el pronóstico para una hora y un intervalo de temperatura concretos. Las series horarias y el mapa de cobertura ayudan a distinguir el riesgo de la ubicación seleccionada de un evento que afecta simultáneamente a varias celdas.
+Entrada `(N,17,13,4)`, canales RH/T/U/V, unidades %, K, m/s y m/s. Los seis lags son `[0,1,2,-1,-2,6]` con convención `t-lag`. La salida es `(H,70,35,4)`, con latitudes ascendentes. El dashboard convierte kelvin a °C y UTC a hora de Lima.
 
-La inferencia A22 está diseñada para trasladar la información de GFS a la grilla WRF mediante contexto temporal, relieve y especialización en viento. La interfaz permite comparar ambas grillas con la misma hora y escala cuando hay una salida neuronal válida. Mientras se valida esa integración con los pesos reales, el dashboard identifica el resultado operativo como GFS y la capa WRF como pendiente.
+**A22 Final Refit es el modelo definitivo y el único predictor utilizado por el dashboard y el producto final.** Los resultados de Kaggle se distinguen así:
 
-## 5. ¿Cómo usa el producto la salida de tu modelo?
+| Modelo | Public Score | Papel |
+|---|---:|---|
+| A17 | 0.51651 | Mejor resultado histórico registrado; exclusivamente referencia histórica, no integrado |
+| A20 | 0.51643 | Referencia comparativa no integrada; submission `submission_A20.csv` |
+| A22 Final Refit | 0.51298 | Modelo definitivo integrado; submission `submission_A22_FINAL.csv` |
+| A23 Plain | 0.51453 | Experimento no integrado |
+| A23 TerrainFiLM | 0.51405 | Experimento no integrado |
 
-El servicio obtiene GFS de Open-Meteo en una grilla de **17×13** y valida las horas necesarias para construir los lags. El predictor A22 prepara las entradas normalizadas, ejecuta sus miembros y combina sus salidas en campos horarios **70×35** de humedad, temperatura y viento sobre la grilla de referencia WRF. El mapa usa las coordenadas oficiales, con un espaciado aproximado de 3 km entre centros. En la capa operativa GFS, que sí se verificó en navegador, se muestran las cuatro variables sobre las 221 celdas de entrada.
+A20 y A22 son las dos submissions finales seleccionadas según la captura local de Kaggle. A17 y A20 tienen mejores Public Scores que A22. La selección de A22 para el producto considera su integración efectiva, arquitectura e implementación disponibles, los 20 checkpoints originales y normalización, la validación técnica ejecutada y la reproducibilidad de su inferencia. No se afirma que A22 supere esos resultados en el leaderboard.
 
-La vista convierte T de kelvin a °C y calcula la mínima, la hora de mínima, qué celdas bajan de 0 °C y cuándo se alcanza el máximo simultáneo. La selección geográfica y el filtro térmico solo controlan las celdas visibles, de modo que las series, los indicadores y la comparación siguen usando sus datos de origen.
+Falta el paquete completo de artefactos originales de entrenamiento de A20, incluidos los checkpoints A16+A20. Su Public Score se conserva como evidencia comparativa; no se afirma reproducibilidad completa ni se presenta como modelo integrado. Las submissions CSV y las predicciones privadas de test no se incluyen en GitHub. [Fuente y contexto](docs/RESULTADOS_KAGGLE.md) · [Decisión del modelo](docs/DECISION_MODELO_FINAL.md).
 
-## 6. Limitaciones y próximos pasos
+## Resultados técnicos comprobados el 8 de diciembre de 2026
 
-El GFS de Open-Meteo puede diferir de los campos históricos de Kaggle y la disponibilidad del pronóstico depende del proveedor y de la cobertura de los lags. El umbral representa temperatura del aire prevista por celda. El daño en cultivos también depende de la exposición, el estado fenológico y las condiciones locales. La app aún requiere contrastes con observaciones de campo antes de poder cuantificar su utilidad agronómica.
+- Entorno `.venv`: Python 3.14.3 x64, PyTorch 2.15.0 CPU; `pip check` sin conflictos.
+- Deserialización y `load_state_dict(strict=True)`: 20/20 checkpoints originales.
+- Inferencia real con GFS archivado: 24 horas, salida `(24,70,35,4)`, float32 y valores finitos.
+- Tiempo de carga: 1.26 s; inferencia: 9.34 s en CPU; proceso de verificación con pico de memoria de aproximadamente 489 MiB. Son mediciones de este equipo, no garantías de latencia.
+- La optimización de memoria produjo exactamente los mismos tensores Core, Wind y finales que el código original respaldado.
+- 59 pruebas Python y 6 JavaScript aprobadas; AppTest representa seis gráficos con una salida neuronal real.
+- Arranque Streamlit: HTTP 200 en salud y página principal; proceso detenido al terminar.
+- Notebook offline completo: 25 horas archivadas y CSV de 61 250 filas vuelto a leer y comprobado.
 
-El próximo paso es ejecutar el refit A22 con los artefactos reales, comparar sus salidas con Kaggle y medir latencia y memoria. A23 TerrainFiLM requiere confirmar su variante y decisión, validar sus artefactos y demostrar paridad antes de integrarlo. Con inferencia validada, se puede evaluar el pronóstico alrededor de 0 °C frente a estaciones o sensores agrícolas y cuantificar localmente aciertos y falsas alarmas.
+La referencia congelada permite reconstruir los valores del CSV de 646 800 filas sin diferencias numéricas tras leer ambos archivos. Los bytes no coinciden: `csv_exact_match: false`. Esta comprobación usa la referencia y los IDs del CSV del paquete; no constituye una nueva inferencia de las 792 horas ni una validación del sample oficial ausente.
+
+## Límites y reproducibilidad
+
+No se repitió la inferencia histórica de 792 horas porque faltan `train.npz`, `test.npz` y `sample_submission.csv`. La evidencia histórica GPU se conserva separada. `audit_independent: false`: la auditoría histórica no es una evaluación independiente.
+
+La consulta archivada carece de metadatos de procedencia del nuevo esquema; no se certificaron independientemente su ciclo ni muestreo nativo. No se ejecutaron consultas meteorológicas externas nuevas ni evaluación de exactitud contra estaciones.
+
+Una malla de 3 km no acredita exactitud de 3 km. Temperatura bajo 0 °C no equivale a daño del cultivo. Open-Meteo, las teselas y el CDN del editor requieren conexión cuando se utiliza el producto en vivo.
+
+## Distribución
+
+El repositorio contiene código, documentación, pruebas, notebook y hashes. Los pesos se preparan en `models/A22_INFERENCE.zip`, sin test, submissions ni logs. El Release todavía no se publica. `static.npz` se obtiene por acceso autorizado a Kaggle y se excluye del repositorio por no haberse acreditado su redistribución.
+
+[Instalación y uso](README.md) · [QA y evidencia](docs/QA_REGRESION.md) · [Publicación](docs/PUBLICACION_GITHUB.md).

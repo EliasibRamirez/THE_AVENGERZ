@@ -5,8 +5,8 @@ from datetime import datetime
 
 import numpy as np
 
-from ..ejemplo_producto import alerta_heladas
-from ..modelo.contrato import VARS
+from ..producto import alerta_heladas
+from ..prediccion import ModelInfo, VARIABLES as FORECAST_VARIABLES
 
 
 VARIABLES = {
@@ -41,7 +41,7 @@ class ForecastGrid:
                 int(np.abs(self.longitudes - longitude).argmin()))
 
     def field(self, variable):
-        values = self.values[..., VARS.index(variable)]
+        values = self.values[..., FORECAST_VARIABLES.index(variable)]
         return values - 273.15 if variable == "T" else values
 
     def frost(self, timestamps):
@@ -54,7 +54,8 @@ class ForecastSnapshot:
     updated_at: datetime
     gfs: ForecastGrid
     wrf: ForecastGrid | None = None
-    a22_error: str | None = None
+    model_error: str | None = None
+    model: ModelInfo | None = None
 
 
 def frost_peak(grid, times):

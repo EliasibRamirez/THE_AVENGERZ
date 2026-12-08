@@ -1,0 +1,31 @@
+{
+  "python": {
+    "executed": 59,
+    "passed": 59,
+    "failed": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 13.435,
+    "original_cases": 47,
+    "new_cases": 12,
+    "command": "python -B -m unittest discover -s tests -v"
+  },
+  "javascript": {
+    "executed": 6,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "original_cases": 3,
+    "new_cases": 3,
+    "node": "24.22.1",
+    "command": "node --test tests/editor_area.test.mjs"
+  },
+  "historical_792_inference": {
+    "executed": false,
+    "reason": "Official train.npz, test.npz and sample_submission.csv are not present."
+  },
+  "live_weather_query": {
+    "executed": false,
+    "reason": "Offline verification uses an archived GFS query; no external weather request was needed."
+  }
+}

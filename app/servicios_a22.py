@@ -1,19 +1,13 @@
 """Servicios operativos para el pronóstico A22 y el indicador de heladas."""
 
-from datetime import datetime, timezone
-import os
-from pathlib import Path
-from tempfile import NamedTemporaryFile
-import time
-
 import numpy as np
-import pandas as pd
 
-from .ejemplo_producto import alerta_heladas
-from .gfs_forecast import LATS, LONS, get_gfs_forecast
+from .producto import alerta_heladas
+from .gfs_forecast import LATS, LONS
 from .modelo.artefactos import ArtifactError, sha256_file
 from .modelo.contrato import EXPECTED_HASHES, LAGS, VARS
 from .modelo.preprocesamiento import prepare_inputs
+from .pronostico_operativo import get_operational_inputs as fetch_operational_inputs
 
 
 class CoverageError(ValueError):
@@ -55,34 +49,7 @@ def validate_coverage(source, times, targets):
 
 
 def get_operational_inputs(hours, cache_path=None):
-    if not 1 <= hours <= 48:
-        raise ValueError("El horizonte debe estar entre 1 y 48 horas.")
-    start = pd.Timestamp(datetime.now(timezone.utc)).floor("h")
-    targets = pd.date_range(start, periods=hours, freq="h").strftime("%Y%m%d%H").to_numpy(dtype=str)
-    cache = Path(cache_path) if cache_path else None
-    if cache and cache.is_file() and time.time() - cache.stat().st_mtime < 3600:
-        try:
-            with np.load(cache, allow_pickle=False) as data:
-                source, times = data["X"], data["times"]
-            validate_coverage(source, times, targets)
-            return source, times, targets
-        except (ValueError, OSError, KeyError):
-            pass
-
-    # Una sola descarga operativa. Las horas t+1/t+2 son parte del pronóstico ya publicado.
-    # La hora adicional de contexto absorbe el cambio de hora durante la descarga.
-    source, times = get_gfs_forecast(forecast_hours=hours + 2, past_hours=7, native_grid=True)
-    validate_coverage(source, times, targets)
-    if cache:
-        cache.parent.mkdir(parents=True, exist_ok=True)
-        with NamedTemporaryFile(dir=cache.parent, suffix=".npz", delete=False) as stream:
-            temporary = Path(stream.name)
-        try:
-            np.savez_compressed(temporary, X=source, times=times)
-            os.replace(temporary, cache)
-        finally:
-            temporary.unlink(missing_ok=True)
-    return source, times, targets
+    return fetch_operational_inputs(hours, cache_path, validate=validate_coverage)
 
 
 def forecast_frost(ensemble, hours, cache_path=None):

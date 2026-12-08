@@ -31,7 +31,7 @@ def make_features(source, ids, masks, target_dates, mu, sd):
         for m in masks
     ]
     hour = 2.0 * np.pi * np.asarray(target_dates.hour) / 24.0
-    day = 2.0 * np.pi * (np.asarray(target_dates.dayofyear) - 1) / 366.0
+    day = 2.0 * np.pi * (np.asarray(target_dates.day_of_year) - 1) / 366.0
     tf = np.stack([np.sin(hour), np.cos(hour), np.sin(day), np.cos(day)], axis=1)
     tf = np.broadcast_to(tf[:, :, None, None], (len(target_dates), 4, 17, 13))
     return np.concatenate(parts + mask_parts + [tf], axis=1).astype(np.float32)

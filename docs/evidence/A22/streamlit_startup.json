@@ -1,0 +1,9 @@
+{
+  "health_status": 200,
+  "page_status": 200,
+  "seconds_to_healthy": 2.51956070002052,
+  "weather_requests": 0,
+  "bind": "127.0.0.1",
+  "port": 18517,
+  "process_stopped": true
+}

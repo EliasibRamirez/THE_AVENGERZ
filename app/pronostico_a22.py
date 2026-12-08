@@ -6,7 +6,7 @@ import zipfile
 
 import numpy as np
 
-from .ejemplo_producto import a_hora_lima, guardar_mapa
+from .producto import a_hora_lima, guardar_mapa
 from .modelo.artefactos import A22Artifacts
 from .servicios_a22 import forecast_frost, load_geography
 

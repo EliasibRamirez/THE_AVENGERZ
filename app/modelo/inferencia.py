@@ -29,14 +29,19 @@ class A22Ensemble:
             features = make_features(source, ids, masks, targets, stats["mu"], stats["sd"])
             architectures = {}
             for arch in ARCHS:
-                member_predictions = []
-                for seed in FINAL_SEEDS:
+                # Mismo orden y reducción que np.mean(np.stack(...), axis=0),
+                # sin mantener una lista y una segunda copia de los cinco miembros.
+                member_predictions = np.empty(
+                    (len(FINAL_SEEDS), len(targets), 70, 35, 4), dtype=np.float32,
+                )
+                for member_index, seed in enumerate(FINAL_SEEDS):
                     model = make_model(stats, self.artifacts.grid, self.artifacts.geo, branch, arch)
                     self.artifacts.load_member(model, branch, arch, seed)
                     model.to(self.device).eval()
-                    member_predictions.append(self._predict_member(model, features, current, hours))
+                    member_predictions[member_index] = self._predict_member(model, features, current, hours)
                     del model
-                architectures[arch] = np.mean(np.stack(member_predictions, axis=0), axis=0).astype(np.float32)
+                architectures[arch] = np.mean(member_predictions, axis=0).astype(np.float32)
+                del member_predictions
             branches[branch] = blend_architectures(architectures["UNet"], architectures["FNO"])
         final = mix_core_wind(branches["core"], branches["wind"], ALPHA_WIND)
         for pred in (*branches.values(), final):

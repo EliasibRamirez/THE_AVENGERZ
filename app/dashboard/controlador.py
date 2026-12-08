@@ -1,44 +1,31 @@
-"""Orquesta la consulta del dashboard con el servicio operativo de Fase 1."""
+"""Combina GFS operativo con la salida WRF de un predictor."""
 
 from datetime import datetime, timezone
-import pickle
-import zipfile
 
 import numpy as np
 
 from ..gfs_forecast import LATS, LONS
-from ..modelo.artefactos import A22Artifacts
-from ..servicios_a22 import get_operational_inputs, load_geography
+from ..prediccion import PredictionError, Predictor, WeatherInputs
+from ..pronostico_operativo import get_operational_inputs
 from .modelo import ForecastGrid, ForecastSnapshot
 
 
-MODEL_ERRORS = (OSError, ValueError, KeyError, TypeError, RuntimeError, ImportError,
-                zipfile.BadZipFile, pickle.UnpicklingError, EOFError)
-
-
-def a22_availability(paths):
-    if not paths.artifacts.exists():
-        return "Inferencia A22 pendiente. Falta el paquete final de checkpoints."
-    if not paths.static.is_file():
-        return "Inferencia A22 pendiente. Falta el archivo geográfico oficial static.npz."
-    return None
-
-
-def query_forecast(hours, paths):
+def query_forecast(hours, paths, predictor: Predictor | None, selection_error: str | None = None):
     source, source_times, targets = get_operational_inputs(hours, paths.cache)
     updated = datetime.fromtimestamp(paths.cache.stat().st_mtime, tz=timezone.utc)
     values = source[np.searchsorted(source_times, targets)]
     gfs = ForecastGrid("GFS original", LATS, LONS, values)
-    error = a22_availability(paths)
+    stamps = tuple(targets.tolist())
+    info = predictor.info if predictor is not None else None
+    error = selection_error
     wrf = None
-    if error is None:
+    if predictor is not None and error is None:
         try:
-            artifacts = A22Artifacts(paths.artifacts)
-            geography = load_geography(paths.static, artifacts)
-            from ..modelo.inferencia import A22Ensemble
-
-            prediction = A22Ensemble(artifacts).predict(source, source_times, targets)
-            wrf = ForecastGrid("A22 · WRF", geography["wrf_lats"], geography["wrf_lons"], prediction)
-        except MODEL_ERRORS as exc:
-            error = f"No se pudo ejecutar A22. {exc}"
-    return ForecastSnapshot(tuple(targets.tolist()), updated, gfs, wrf, error)
+            error = predictor.availability()
+            if error is None:
+                result = predictor.predict(WeatherInputs(source, source_times, targets, LATS, LONS))
+                result.validate(stamps)
+                wrf = ForecastGrid(f"{info.name} · WRF", result.latitudes, result.longitudes, result.values)
+        except PredictionError as exc:
+            error = str(exc)
+    return ForecastSnapshot(stamps, updated, gfs, wrf, error, info)

@@ -4,6 +4,30 @@ const DRAFT_KEY = "the-avengerz-area-draft";
 const mountedEditors = new WeakMap();
 const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 
+export function readDraft(editId, storage) {
+    try {
+        const target = storage === undefined ? globalThis.sessionStorage : storage;
+        const saved = JSON.parse(target.getItem(DRAFT_KEY) || "null");
+        if (saved?.id !== editId || !Array.isArray(saved.bounds)
+            || saved.bounds.length !== 4 || !saved.bounds.every(Number.isFinite)) return null;
+        return saved;
+    } catch {
+        return null;
+    }
+}
+
+export function writeDraft(value, storage) {
+    try {
+        const target = storage === undefined ? globalThis.sessionStorage : storage;
+        if (value === null) target.removeItem(DRAFT_KEY);
+        else target.setItem(DRAFT_KEY, JSON.stringify(value));
+        return true;
+    } catch {
+        // El editor sigue funcionando en memoria si el navegador bloquea el almacenamiento.
+        return false;
+    }
+}
+
 export function moveArea(bounds, domain, dx, dy) {
     const x = clamp(dx, domain[0] - bounds[0], domain[2] - bounds[2]);
     const y = clamp(dy, domain[1] - bounds[1], domain[3] - bounds[3]);
@@ -139,8 +163,7 @@ export default function render({parentElement, data, setTriggerValue}) {
 
     let editor;
     let closed = false;
-    const saved = JSON.parse(window.sessionStorage.getItem(DRAFT_KEY) || "null");
-    const draft = saved?.id === data.edit_id ? saved : null;
+    const draft = readDraft(data.edit_id);
     const cleanup = () => {
         if (closed) return;
         closed = true;
@@ -153,9 +176,9 @@ export default function render({parentElement, data, setTriggerValue}) {
     import(CDN + "/leaflet-src.esm.js").then((L) => {
         if (closed) return;
         editor = drawEditor(L, element, {...data, ...draft}, (next) => {
-            window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify({id: data.edit_id, ...next}));
+            writeDraft({id: data.edit_id, ...next});
         }, (bounds) => {
-            window.sessionStorage.removeItem(DRAFT_KEY);
+            writeDraft(null);
             setTriggerValue("apply", bounds);
         });
         button.onclick = editor.confirm;
