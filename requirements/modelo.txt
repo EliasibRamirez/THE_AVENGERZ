@@ -1,0 +1,5 @@
+# Dashboard con A22 y herramientas de pronostico y paridad.
+-r dashboard.txt
+torch==2.15.0
+# Exportacion de mapas de app.pronostico_a22 y app.ejemplo_producto.
+matplotlib==3.11.2

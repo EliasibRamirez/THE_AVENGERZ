@@ -1,0 +1,15 @@
+
+.av-editor-map{height:420px;width:100%;border:1px solid #2b495d;border-radius:12px;background:#101f30}
+.av-editor-dark .leaflet-tile-pane{filter:brightness(.58) saturate(.7)}
+.av-editor-status{color:#b3c9dc;font:0.78rem system-ui;margin:.45rem 0}
+.av-editor-apply{border:1px solid #41887a;border-radius:8px;background:#1a726c;color:#f5fffd;
+padding:.55rem .9rem;font:600 .9rem system-ui;cursor:pointer}
+.av-editor-apply:disabled{opacity:.5;cursor:default}
+.av-selection-rectangle{cursor:move}
+.av-area-handle{background:#8df5ce;color:#071f23;border:2px solid #244d55;border-radius:4px;
+box-shadow:0 1px 5px #0008;display:grid;place-items:center;font-weight:700}
+.av-area-n,.av-area-s{cursor:ns-resize}
+.av-area-e,.av-area-w{cursor:ew-resize}
+.av-area-ne,.av-area-sw{cursor:nesw-resize}
+.av-area-nw,.av-area-se{cursor:nwse-resize}
+.av-area-center{cursor:move;border-radius:50%}

@@ -1,0 +1,81 @@
+{
+  "mode": "offline_archived_gfs",
+  "hours": 24,
+  "device": "cpu",
+  "audit_independent": false,
+  "historical_792_parity_executed": false,
+  "python": "3.14.3",
+  "torch": "2.15.0+cpu",
+  "source_sha256": "68396175c8f95d4fff94dc6a5ae5ddda24fa74276cff203eb8dceff021e55355",
+  "source_has_provenance_metadata": false,
+  "meteorological_accuracy_validated": false,
+  "source_native_grid_and_cycle_independently_certified": false,
+  "first_target_utc": "2026120719",
+  "last_target_utc": "2026120818",
+  "checkpoints_loaded": 20,
+  "strict_state_dict": true,
+  "checkpoint_load_seconds": 1.2603981000138447,
+  "signature": "2289c0d553949f4f883ffb5392d4af32cc448aeefbb25b754f428e83dd10b099",
+  "inference_seconds": 9.342013700021198,
+  "pipeline_seconds": 9.577162599976873,
+  "shape": [
+    24,
+    70,
+    35,
+    4
+  ],
+  "dtype": "float32",
+  "finite": true,
+  "min_by_variable": {
+    "RH": 33.88275146484375,
+    "T": 269.2274475097656,
+    "U": -8.346405029296875,
+    "V": -7.108455181121826
+  },
+  "max_by_variable": {
+    "RH": 100.0,
+    "T": 300.5838928222656,
+    "U": 8.401327133178711,
+    "V": 10.688419342041016
+  },
+  "optimization_parity_exact": true,
+  "optimization_max_abs": {
+    "core": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "wind": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "prediction": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "baseline_source_sha256": "31a537542499a29b40065858b22ddbb5f220d63614e82f59bfdd232a41ec76ed",
+  "serialization": {
+    "rows": 58800,
+    "sha256": "a152fb8fbeabac555c5ce267b87fe5fd10a2ac0c2864854da8b792c976d463fa",
+    "max_serialization_error": [
+      0.0005000000000023874,
+      0.0004999999999881766,
+      0.0004999866485595472,
+      0.0004999971389770819
+    ]
+  },
+  "dashboard_apptest_passed": true,
+  "dashboard_plotly_charts": 6,
+  "archive_unchanged": true,
+  "memory": {
+    "peak_working_set_bytes": 513200128,
+    "working_set_bytes": 512356352,
+    "measurement": "Windows process working set"
+  }
+}

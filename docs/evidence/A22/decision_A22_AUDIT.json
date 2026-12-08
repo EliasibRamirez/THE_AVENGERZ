@@ -1,0 +1,19 @@
+{
+  "version": "A22_Acore_WindIntegrated_FinalRefit",
+  "signature": "2289c0d553949f4f883ffb5392d4af32cc448aeefbb25b754f428e83dd10b099",
+  "device": "cuda",
+  "hours": 792,
+  "members": 20,
+  "seconds": 20.959481509,
+  "atol": 0.0001,
+  "rtol": 1e-06,
+  "parity_passed": true,
+  "csv_exact_match": false,
+  "csv_max_abs_by_variable": {
+    "RH": 0.0010034790039128438,
+    "T": 0.0010151367187631877,
+    "U": 0.0010001907348629047,
+    "V": 0.0010003585815425708
+  },
+  "submission_sha256": "ec6b5ccaa3570e08813bf94c8a74c1c4102982664ffbf85a23b84ac8f4c7b2ab"
+}

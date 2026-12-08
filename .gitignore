@@ -1,20 +1,48 @@
-# Data de la competencia (se baja de Kaggle, no se sube a GitHub)
+# Datos oficiales de Kaggle: no redistribuir train/test ni muestras.
 data/*
 !data/README.md
+
+# Salidas y predicciones generadas.
 *.npz
 *.csv
-
-# Caché del GFS y salidas del producto
 gfs_cache.npz
 salidas/
+app/salidas/
 
-# Python
+# El paquete A22 se distribuye como asset de GitHub Release (no como blob Git).
+*.zip
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+# static.npz se obtiene con acceso autorizado a Kaggle; no se redistribuye.
+/models/A22_FINAL_REFIT_RESULTADOS.zip
+/models/A22_FINAL_REFIT/
+
+# Python y notebooks.
 __pycache__/
-*.pyc
+*.py[cod]
 .ipynb_checkpoints/
 .venv/
+.venv-*/
 venv/
 
-# Claves y entorno
+# Credenciales, configuración local y temporales.
 .env
+.env.*
+!.env.example
 kaggle.json
+*.pem
+*.key
+*.log
+*.tmp
+*.bak
+ui-deps/
+a22-deps/
+respaldos/
+
+# Evidencia agregada permitida; no contiene predicciones ni datos de test.
+!docs/evidence/A22/parity_A22.csv
+entorno_local.txt
+entorno_real_freeze.txt
+*.download

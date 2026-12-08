@@ -1,0 +1,27 @@
+{
+  "mode": "offline",
+  "audit_independent": false,
+  "signature": "2289c0d553949f4f883ffb5392d4af32cc448aeefbb25b754f428e83dd10b099",
+  "package_sha256": "92136a85c7ad03af423cf623deeb6f2fa55eb4f0ec51ad6f63e7783e93921221",
+  "python": "3.14.3",
+  "torch": "2.15.0+cpu",
+  "checkpoints_loaded": 20,
+  "checkpoint_load_seconds": 1.209484999999404,
+  "source_sha256": "68396175c8f95d4fff94dc6a5ae5ddda24fa74276cff203eb8dceff021e55355",
+  "source_provenance": "Archived GFS cache; original model cycle and native sampling not independently certified.",
+  "hours": 25,
+  "missing_lags": 0,
+  "inference_seconds": 9.958921399986139,
+  "device": "cpu",
+  "historical_parity_passed": null,
+  "serialization": {
+    "rows": 61250,
+    "sha256": "f8b6a1db8e844233ac849eda2167a3794e6b4a6b23701333d933ce7840c3c79a",
+    "max_serialization_error": [
+      0.0005000000000023874,
+      0.0004999999999881766,
+      0.0004999866485595472,
+      0.0004999971389770819
+    ]
+  }
+}

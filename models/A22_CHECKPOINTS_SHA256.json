@@ -1,0 +1,28 @@
+{
+  "original_zip_sha256": "2ef30e44a3a1d4f9e877d8cd902331cd93a28b795d14a16fff6fe39ab388b07c",
+  "files": {
+    "config_A22_FINAL.json": "b6b0dd2f52d842e4b4de121d39ae76ea56bc27ba4cd687277936321a15e4cf2a",
+    "run_manifest_A22_FINAL.json": "294098b650f492b4e0d6134cd75f3170ae8f8e61d287f7b033a5e48da611f468",
+    "normalization_A22_FINAL.npz": "31f548443c6f2da8eee3b546beb398c595102b25d8c6224b8e4975c0cf23b934",
+    "models/core_UNet_s123.pt": "a76910234c08392453e16775a50e2a24dec07697ccf73f0d42107e40810bad99",
+    "models/core_UNet_s1132.pt": "5b8ae334b0d39f0b5fd58dc429fbb69c2607dceb19473b4084e01b1814ec9036",
+    "models/core_UNet_s2141.pt": "ae176945db804de94912815d8e554a0a46bdeaf458f82b02a4de08dc81e9c05f",
+    "models/core_UNet_s3150.pt": "48914ff9728ce0a9c24e96cc551159ec2080835fead05c8ff27fcdae1ef361e8",
+    "models/core_UNet_s4159.pt": "a544b3098b34defab2be120dabe86a2a9104a3fd4d130c8eeb39bee64c89d5c4",
+    "models/core_FNO_s123.pt": "13160951df030a8d8ddc4ba10adff30b094efef3d84682db3a94ac50386094c3",
+    "models/core_FNO_s1132.pt": "69481644b7d626be675115be04673164759424ef969c5e7cb9d57c5a7fad1652",
+    "models/core_FNO_s2141.pt": "25e831ecd9d1dbfc4483326d6877ba29e696ee8d4a69fde9e18805a8fda65565",
+    "models/core_FNO_s3150.pt": "e95c761e0fb8316915786fc175044ae8acb2af6e22f63167a8115f22d619bc66",
+    "models/core_FNO_s4159.pt": "2fee338f26fe97683e5bf234b0f958285072694c12f692501c26150ea9c35252",
+    "models/wind_UNet_s123.pt": "9aaa8fee340e755d4a7cbb6861577cb5f2758de4065cdb7ad61475cf58e7104a",
+    "models/wind_UNet_s1132.pt": "29a9362f9e789c24edc145c9ec13ee59c9cc79e857264f03649c9f265466e739",
+    "models/wind_UNet_s2141.pt": "a130e15a81f4ce3f8e2c6e5df0ed2e052d35f822201bee51d425f2b2924106a5",
+    "models/wind_UNet_s3150.pt": "a691be0e9b702bf2dcb80bdaab9d07f99494d3af752a41b8f8e469366f1c184e",
+    "models/wind_UNet_s4159.pt": "224c308c0482ed1fa55fdc86abd8f94ecddbfb99ec908fcda37b76a4acd373e7",
+    "models/wind_FNO_s123.pt": "dda1a7ae584cdfc120e0882a0ded09d3e6de54c229ca15672525e90bd37b9096",
+    "models/wind_FNO_s1132.pt": "3e9e85bb6d6504c1d8b34480d7d03fa001c11f6ada283b21c3efe1826b7c76fd",
+    "models/wind_FNO_s2141.pt": "63217f34addae0510f7b585276956dab44782a7d8e7c4f31e7f15c27ab766b9f",
+    "models/wind_FNO_s3150.pt": "8e1fc50609696c11b254fce969673c353273d5872c0e975243c9e741a3a65399",
+    "models/wind_FNO_s4159.pt": "a27b656732583f3078b9759d5e44f8938a7bbf473e7e40286671ba88b574fb66"
+  }
+}

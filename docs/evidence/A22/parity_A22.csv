@@ -1,0 +1,13 @@
+component,variable,max_abs,rmse,pass_parity
+core,RH,0.0,0.0,True
+core,T,0.0,0.0,True
+core,U,0.0,0.0,True
+core,V,0.0,0.0,True
+wind,RH,0.0,0.0,True
+wind,T,0.0,0.0,True
+wind,U,0.0,0.0,True
+wind,V,0.0,0.0,True
+prediction,RH,0.0,0.0,True
+prediction,T,0.0,0.0,True
+prediction,U,0.0,0.0,True
+prediction,V,0.0,0.0,True

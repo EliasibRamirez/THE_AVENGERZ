@@ -1,0 +1,22 @@
+{
+  "mode": "serialization_from_frozen_reference_not_new_inference",
+  "ids_source": "original_submission_in_private_package",
+  "official_sample_provided": false,
+  "historical_792_inference_executed": false,
+  "audit_independent": false,
+  "csv_exact_match": false,
+  "max_abs_by_variable": {
+    "RH": 0.0,
+    "T": 0.0,
+    "U": 0.0,
+    "V": 0.0
+  },
+  "rows": 646800,
+  "sha256": "ae29846b69e4485f4e02268c2214f4c80178f05f4bade3c6d6d475829fe27c72",
+  "max_serialization_error": [
+    0.0005000000000023874,
+    0.0004999999999881766,
+    0.0004999999999999449,
+    0.0004999980926514436
+  ]
+}

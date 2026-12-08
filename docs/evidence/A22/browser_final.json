@@ -1,0 +1,12 @@
+{
+  "browser": "Chrome headless",
+  "source": "archived GFS with real A22 inference",
+  "weather_network_blocked": true,
+  "dashboard_loaded": true,
+  "editor_leaflet_loaded": true,
+  "corner_drag_created_draft": true,
+  "apply_returned_to_map": true,
+  "source_is_current_weather": false,
+  "graph_count_visible": 6,
+  "created_processes_stopped": true
+}

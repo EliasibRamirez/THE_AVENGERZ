@@ -1,6 +1,2 @@
-numpy>=1.24
-pandas>=2.0
-matplotlib>=3.7
-requests>=2.31
-torch>=2.1
-jupyter>=1.0
+# Ejecucion del producto A22. Notebooks y entrenamiento quedan separados.
+-r requirements/modelo.txt

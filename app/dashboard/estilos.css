@@ -1,0 +1,52 @@
+
+:root{--av-bg:#091421;--av-panel:#101f30;--av-edge:#24394c;--av-muted:#9db4c9;--av-ink:#e8f3fb;--av-teal:#6de0cf}
+[data-testid="stAppViewContainer"]{background:radial-gradient(ellipse at 85% 0%,#10283a 0%,var(--av-bg) 38%)}
+[data-testid="stHeader"]{background:#091421f0;height:3rem}
+.block-container{max-width:1580px;padding:3.6rem clamp(1rem,2.4vw,2.5rem) 2.2rem}
+[data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"]{gap:.8rem}
+[data-testid="stSidebar"]{background:#0c1a29;border-right:1px solid var(--av-edge)}
+[data-testid="stSidebarContent"]{padding-top:.15rem}
+[data-testid="stSidebar"] button[kind="primary"]{background:#1a726c;border-color:#398d84;color:#f4fffd}
+[data-testid="stSidebar"] button[kind="primary"]:hover{background:#23817a}
+[data-testid="stSidebar"] [data-testid="stAlert"]{border:1px solid #665634;background:#272319;border-radius:10px}
+[data-testid="stSidebar"] [data-testid="stAlert"] p{font-size:.82rem}
+.av-logo{display:flex;align-items:center;gap:.7rem;padding:.2rem 0 .85rem;border-bottom:1px solid var(--av-edge)}
+.av-mark{display:grid;place-items:center;width:36px;height:36px;border:1px solid #427e7b;border-radius:10px;
+color:#8cf1df;background:#163d43;font-size:.84rem;font-weight:850;letter-spacing:-.05em}
+.av-logo strong{font-size:.86rem;letter-spacing:.085em;color:var(--av-ink)}
+.av-logo small{display:block;color:var(--av-muted);font-size:.73rem;margin-top:.13rem}
+.av-heading{display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap;
+padding:0 0 .75rem;border-bottom:1px solid var(--av-edge)}
+.av-heading h1{margin:0;padding:0;font-size:clamp(1.42rem,2.2vw,2rem);letter-spacing:-.037em;line-height:1.14;color:var(--av-ink)}
+.av-heading p{margin:.22rem 0 0;color:var(--av-muted);font-size:.88rem}
+.av-status{display:flex;gap:.32rem;flex-wrap:wrap;align-items:center}
+.av-chip{border:1px solid #33475b;border-radius:7px;padding:.27rem .55rem;color:#bfd0df;background:#112235;
+font-size:.72rem;font-weight:650}
+.av-chip.live{border-color:#2f685f;background:#102d31;color:#88e4d1}
+.av-chip.wait{border-color:#62533a;background:#272319;color:#ead094}
+.av-chip.issue{border-color:#744653;background:#30202a;color:#ffc8cd}
+.av-section h2{font-size:1.08rem;letter-spacing:-.01em;color:var(--av-ink);padding:0;margin:0}
+.av-section p{margin:.18rem 0 0;color:var(--av-muted);font-size:.79rem}
+.st-key-av_summary [data-testid="stMetric"]{border:1px solid var(--av-edge);background:linear-gradient(150deg,#172b3b,var(--av-panel));
+border-radius:12px;padding:.72rem .84rem .68rem;box-shadow:0 5px 16px #010a1440}
+.st-key-av_summary [data-testid="stMetricLabel"]{color:#b9cbdb}
+.st-key-av_summary [data-testid="stMetricValue"]{font-size:clamp(1rem,1.8vw,1.56rem);font-variant-numeric:tabular-nums}
+.st-key-av_summary [data-testid="stMetricValue"]>div{white-space:normal;overflow-wrap:anywhere}
+.st-key-av_summary [data-testid="stMetricLabel"] [data-testid="stMarkdownContainer"] p{font-size:.76rem}
+.st-key-av_summary [data-testid="stMarkdownContainer"] ul{padding-left:1rem}
+.st-key-av_risk_active [data-testid="stMetric"]{border-left:3px solid #e7948d}
+.st-key-av_risk_clear [data-testid="stMetric"]{border-left:3px solid #6cb9aa}
+[data-testid="stPlotlyChart"]{border:1px solid var(--av-edge);border-radius:12px;overflow:hidden}
+.av-mapkey{display:flex;flex-wrap:wrap;gap:.4rem 1.1rem;color:var(--av-muted);font-size:.76rem}
+.av-mapkey span::before{content:"";display:inline-block;width:.49rem;height:.49rem;border-radius:50%;
+margin-right:.35rem;background:var(--av-dot)}
+.av-site{background:linear-gradient(135deg,#152b3b,#111f30);border:1px solid var(--av-edge);
+border-radius:12px;padding:.9rem;box-shadow:0 5px 16px #020c1740}
+.av-site h3{margin:0;padding:0;color:#e3f0f8;font-size:1rem}
+.av-site p{color:#a5bdd0;font-size:.78rem;margin:.25rem 0 .6rem}
+.av-site dl{margin:0;padding:0}
+.av-site dl div{display:flex;justify-content:space-between;align-items:baseline;gap:.45rem;
+padding:.48rem 0;border-top:1px solid #2a4052;font-size:.82rem}
+.av-site dt{color:#a9bfd2}
+.av-site dd{margin:0;text-align:right;color:#f0f8ff;font-weight:650;font-variant-numeric:tabular-nums}
+@media(max-width:1100px){.block-container{padding-inline:1rem}.av-heading p{font-size:.82rem}}
