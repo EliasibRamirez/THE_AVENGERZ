@@ -1,0 +1,310 @@
+{
+  "status": "PASS",
+  "fresh_venv": true,
+  "source_copy_excludes_private_inputs": true,
+  "profile": "desarrollo (includes modelo)",
+  "python": "3.14.3",
+  "base_python_independent": true,
+  "old_venv_used": false,
+  "undocumented_environment_variables_required": false,
+  "private_static_imported": true,
+  "private_archived_gfs_supplied_separately": true,
+  "tests": {
+    "pip_check": {
+      "status": "PASS",
+      "exit_code": 0,
+      "seconds": 1.4881641000101808
+    },
+    "diagnostic": {
+      "status": "PASS",
+      "exit_code": 0,
+      "seconds": 7.71846989999176
+    },
+    "python_tests": {
+      "status": "PASS",
+      "exit_code": 0,
+      "seconds": 24.394968700013123
+    },
+    "javascript_tests": {
+      "status": "PASS",
+      "exit_code": 0,
+      "seconds": 0.2482124000089243
+    },
+    "offline_integration": {
+      "status": "PASS",
+      "exit_code": 0,
+      "seconds": 18.06822459999239
+    },
+    "notebook": {
+      "status": "PASS",
+      "exit_code": 0,
+      "seconds": 18.318020499980776
+    },
+    "historical_audits": {
+      "status": "PASS",
+      "exit_code": 0,
+      "seconds": 16.88790849997895
+    },
+    "streamlit_startup": {
+      "status": "PASS",
+      "exit_code": 0,
+      "seconds": 4.171215399983339
+    },
+    "download_bad_hash_rejected": {
+      "status": "PASS",
+      "exit_code": 1
+    }
+  },
+  "installed_distributions": 49,
+  "packages": {
+    "altair": "6.4.0",
+    "anyio": "4.16.0",
+    "attrs": "26.1.0",
+    "certifi": "2026.11.20",
+    "charset-normalizer": "3.5.3",
+    "click": "8.5.1",
+    "contourpy": "1.4.0",
+    "cycler": "0.12.1",
+    "filelock": "4.3.3",
+    "fonttools": "4.69.1",
+    "fsspec": "2026.9.0",
+    "h11": "0.16.0",
+    "idna": "3.21",
+    "itsdangerous": "2.2.0",
+    "Jinja2": "3.1.6",
+    "jsonschema": "4.26.0",
+    "jsonschema-specifications": "2025.9.1",
+    "kiwisolver": "1.5.1",
+    "MarkupSafe": "3.0.4",
+    "matplotlib": "3.11.2",
+    "mpmath": "1.3.0",
+    "narwhals": "2.30.0",
+    "networkx": "3.7",
+    "numpy": "2.5.5",
+    "packaging": "26.4",
+    "pandas": "3.1.2",
+    "pillow": "13.0.0",
+    "pip": "25.3",
+    "plotly": "6.9.0",
+    "protobuf": "7.36.2",
+    "pyarrow": "26.0.1",
+    "pydeck": "0.9.3",
+    "pyparsing": "3.3.3",
+    "python-dateutil": "4.0.0",
+    "python-multipart": "0.0.34",
+    "referencing": "0.37.0",
+    "requests": "2.34.2",
+    "rpds-py": "2026.9.1",
+    "setuptools": "84.2.1",
+    "starlette": "1.10.0",
+    "streamlit": "1.68.0",
+    "sympy": "1.14.0",
+    "torch": "2.15.0",
+    "typing_extensions": "4.16.0",
+    "tzdata": "2026.6",
+    "urllib3": "2.8.0",
+    "uvicorn": "0.56.0",
+    "watchdog": "7.1.1",
+    "websockets": "17.4"
+  },
+  "module_origins_within_fresh_venv": true,
+  "venv_prefix_distinct_from_base": true,
+  "release_asset": {
+    "bytes": 136436602,
+    "sha256": "92136a85c7ad03af423cf623deeb6f2fa55eb4f0ec51ad6f63e7783e93921221",
+    "downloaded_using_project_script": true
+  },
+  "python_tests_summary": {
+    "run": 59,
+    "passed": 59,
+    "failed": 0,
+    "skipped": 0,
+    "suite_seconds": 15.087
+  },
+  "javascript_tests_summary": {
+    "run": 6,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "suite_milliseconds": 178.6027
+  },
+  "live_pipeline": {
+    "status": "PASS",
+    "external_weather_download_attempted": true,
+    "synthetic_inputs": false,
+    "model": "A22 Final Refit",
+    "input_shape": [
+      33,
+      17,
+      13,
+      4
+    ],
+    "shape": [
+      24,
+      70,
+      35,
+      4
+    ],
+    "dtype": "float32",
+    "finite": true,
+    "targets": [
+      "2026120900",
+      "2026120901",
+      "2026120902",
+      "2026120903",
+      "2026120904",
+      "2026120905",
+      "2026120906",
+      "2026120907",
+      "2026120908",
+      "2026120909",
+      "2026120910",
+      "2026120911",
+      "2026120912",
+      "2026120913",
+      "2026120914",
+      "2026120915",
+      "2026120916",
+      "2026120917",
+      "2026120918",
+      "2026120919",
+      "2026120920",
+      "2026120921",
+      "2026120922",
+      "2026120923"
+    ],
+    "input_sha256": "b4bfba534c05b0ff0df9ed9309b12c4495cb4a684e87a224ff252eb55e848933",
+    "dashboard_plotly_charts": 6,
+    "min_by_variable": {
+      "RH": 31.23245620727539,
+      "T": 269.0343017578125,
+      "U": -8.277971267700195,
+      "V": -7.409937858581543
+    },
+    "max_by_variable": {
+      "RH": 100.0,
+      "T": 299.041748046875,
+      "U": 8.10377025604248,
+      "V": 8.804572105407715
+    },
+    "seconds": 12.419250000006286
+  },
+  "live_browser": {
+    "browser": "Chrome headless",
+    "source": "new Open-Meteo GFS with real A22 inference",
+    "weather_network_blocked": false,
+    "dashboard_loaded": true,
+    "editor_leaflet_loaded": true,
+    "corner_drag_created_draft": true,
+    "apply_returned_to_map": true,
+    "source_is_current_weather": true,
+    "graph_count_visible": 6,
+    "created_processes_stopped": true
+  },
+  "offline_integration": {
+    "mode": "offline_archived_gfs",
+    "hours": 24,
+    "device": "cpu",
+    "audit_independent": false,
+    "historical_792_parity_executed": false,
+    "python": "3.14.3",
+    "torch": "2.15.0+cpu",
+    "source_sha256": "68396175c8f95d4fff94dc6a5ae5ddda24fa74276cff203eb8dceff021e55355",
+    "source_has_provenance_metadata": false,
+    "meteorological_accuracy_validated": false,
+    "source_native_grid_and_cycle_independently_certified": false,
+    "first_target_utc": "2026120719",
+    "last_target_utc": "2026120818",
+    "checkpoints_loaded": 20,
+    "strict_state_dict": true,
+    "checkpoint_load_seconds": 1.2481726999976672,
+    "signature": "2289c0d553949f4f883ffb5392d4af32cc448aeefbb25b754f428e83dd10b099",
+    "inference_seconds": 9.204754400008824,
+    "pipeline_seconds": 9.374298300012015,
+    "shape": [
+      24,
+      70,
+      35,
+      4
+    ],
+    "dtype": "float32",
+    "finite": true,
+    "min_by_variable": {
+      "RH": 33.88275146484375,
+      "T": 269.2274475097656,
+      "U": -8.346405029296875,
+      "V": -7.108455181121826
+    },
+    "max_by_variable": {
+      "RH": 100.0,
+      "T": 300.5838928222656,
+      "U": 8.401327133178711,
+      "V": 10.688419342041016
+    },
+    "optimization_parity_exact": null,
+    "serialization": {
+      "rows": 58800,
+      "sha256": "a152fb8fbeabac555c5ce267b87fe5fd10a2ac0c2864854da8b792c976d463fa",
+      "max_serialization_error": [
+        0.0005000000000023874,
+        0.0004999999999881766,
+        0.0004999866485595472,
+        0.0004999971389770819
+      ]
+    },
+    "dashboard_apptest_passed": true,
+    "dashboard_plotly_charts": 6,
+    "archive_unchanged": true,
+    "memory": {
+      "peak_working_set_bytes": 505204736,
+      "working_set_bytes": 504348672,
+      "measurement": "Windows process working set"
+    }
+  },
+  "notebook": {
+    "mode": "offline",
+    "audit_independent": false,
+    "signature": "2289c0d553949f4f883ffb5392d4af32cc448aeefbb25b754f428e83dd10b099",
+    "package_sha256": "92136a85c7ad03af423cf623deeb6f2fa55eb4f0ec51ad6f63e7783e93921221",
+    "python": "3.14.3",
+    "torch": "2.15.0+cpu",
+    "checkpoints_loaded": 20,
+    "checkpoint_load_seconds": 1.160408700001426,
+    "source_sha256": "68396175c8f95d4fff94dc6a5ae5ddda24fa74276cff203eb8dceff021e55355",
+    "source_provenance": "Archived GFS cache; original model cycle and native sampling not independently certified.",
+    "hours": 25,
+    "missing_lags": 0,
+    "inference_seconds": 10.186530999984825,
+    "device": "cpu",
+    "historical_parity_passed": null,
+    "serialization": {
+      "rows": 61250,
+      "sha256": "f8b6a1db8e844233ac849eda2167a3794e6b4a6b23701333d933ce7840c3c79a",
+      "max_serialization_error": [
+        0.0005000000000023874,
+        0.0004999999999881766,
+        0.0004999866485595472,
+        0.0004999971389770819
+      ]
+    }
+  },
+  "streamlit_startup": {
+    "health_status": 200,
+    "page_status": 200,
+    "seconds_to_healthy": 3.7152057999919634,
+    "weather_requests": 0,
+    "bind": "127.0.0.1",
+    "port": 18517,
+    "process_stopped": true
+  },
+  "clean_copy_source_files_initial": 85,
+  "source_updated_before_tests": [
+    "scripts/descargar_modelo.ps1",
+    "scripts/verificar_auditorias_a22.py",
+    "documentation"
+  ],
+  "installation_source": "official project requirements/desarrollo.txt, pinned requirements/windows-py314.txt; official PyPI wheels, pip cache permitted",
+  "powershell_compatibility_fix": "Default destination resolved after parameter binding; UseBasicParsing for Windows PowerShell 5.1",
+  "script_execution": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File; process only, no system policy changes",
+  "verified_date_lima": "2026-12-08"
+}

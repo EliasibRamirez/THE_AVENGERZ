@@ -22,7 +22,7 @@ Faltan artefactos originales de entrenamiento de A20, incluidos los checkpoints 
 
 Entorno comprobado: **CPython 3.14.3 x64**, PyTorch 2.15.0 CPU, Streamlit 1.68.0, NumPy 2.5.5, pandas 3.1.2 y Plotly 6.9.0. Se necesita Internet para instalar paquetes, consultar GFS y cargar recursos cartográficos. No se necesita GPU, TensorFlow, SciPy ni Jupyter para ejecutar el producto.
 
-Desde PowerShell, en la raíz del proyecto, con Python 3.14 x64 instalado:
+Instala [Python 3.14 x64 para Windows](https://www.python.org/downloads/windows/). Descarga y extrae el código del repositorio, abre PowerShell en la carpeta que contiene `streamlit_app.py` y ejecuta:
 
 ```powershell
 $pythonBase = Join-Path $env:LOCALAPPDATA 'Programs\Python\Python314\python.exe'
@@ -32,27 +32,48 @@ $pythonBase = Join-Path $env:LOCALAPPDATA 'Programs\Python\Python314\python.exe'
 
 Si Python está instalado en otra ubicación, pasa ese ejecutable en `-Python`. El script utiliza **únicamente `.venv`** y conserva cualquier carpeta existente que no sea un entorno válido. [Perfiles y versiones](docs/ENTORNO_REPRODUCIBLE.md).
 
+Si Windows bloquea un `.ps1` descargado por no estar firmado, ejecuta ese script en un proceso con política temporal. No cambia la política de Windows ni requiere activar `.venv`:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\crear_entorno_entrega.ps1 -Python $pythonBase -Perfil modelo
+```
+
 ## Pesos y geografía
 
-La distribución local preparada contiene `models/A22_INFERENCE.zip`: 20 checkpoints, configuración, manifiesto y normalización; excluye predicciones de test, submissions y logs.
+El [Release público v1.0.0](https://github.com/EliasibRamirez/THE_AVENGERZ/releases/tag/v1.0.0) ya está publicado. Su asset `A22_INFERENCE.zip` contiene los 20 checkpoints, configuración, manifiesto y parámetros de normalización. No incluye predicciones de test, submissions ni logs.
 
-El asset de GitHub Release se llamará `A22_INFERENCE.zip`. **Todavía no se ha publicado** en esta preparación. Cuando exista el Release:
+El paquete se distribuye por GitHub Releases: **no está incluido en el repositorio Git ni en los ZIP automáticos del código fuente**. Si acabas de descargar el repositorio, sigue este orden: instalar Python y dependencias, descargar A22, obtener e importar `static.npz`, validar el entorno e iniciar Streamlit.
+
+**1. Descargar A22.** Después de completar la sección «Instalación en Windows», ejecuta desde la raíz del proyecto:
 
 ```powershell
 .\scripts\descargar_modelo.ps1
 ```
 
-El script usa la ruta estable `releases/latest/download/A22_INFERENCE.zip` del repositorio y verifica su SHA-256. No es una confirmación de que el asset ya esté disponible. El paquete local permite ejecutar sin descargarlo.
+Si aparece el bloqueo de firma indicado anteriormente, el comando equivalente es `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\descargar_modelo.ps1`.
 
-`data/static.npz` se conserva localmente pero **no se publica**: no se ha acreditado permiso de redistribución. Obtén tu copia desde [Data de la competencia](https://www.kaggle.com/competitions/hackathon-ia-pucp-2026/data), con una cuenta autorizada y respetando sus condiciones. Después:
+El script descarga el asset mediante `releases/latest/download/A22_INFERENCE.zip` y verifica automáticamente el SHA-256 antes de instalarlo en `models/A22_INFERENCE.zip`. El hash esperado es:
+
+```text
+92136a85c7ad03af423cf623deeb6f2fa55eb4f0ec51ad6f63e7783e93921221
+```
+
+**2. Obtener e importar la geografía.** `data/static.npz` se obtiene separadamente y no se publica: no se ha acreditado permiso de redistribución. Descárgalo desde [Data de la competencia](https://www.kaggle.com/competitions/hackathon-ia-pucp-2026/data), con una cuenta autorizada y respetando sus condiciones. Después:
 
 ```powershell
 $staticDescargado = Join-Path $env:USERPROFILE 'Downloads\static.npz'
 .\.venv\Scripts\python.exe -I -B scripts\importar_static.py --origen $staticDescargado
+```
+
+**3. Validar el entorno.** Con los pesos y `static.npz` instalados, ejecuta:
+
+```powershell
 .\.venv\Scripts\python.exe -I -B scripts\diagnosticar_entorno.py --perfil modelo
 ```
 
-[Datos y hashes](data/README.md) · [Paquete de inferencia](models/README.md).
+El diagnóstico comprueba el entorno y la carga de los 20 checkpoints. A continuación, inicia Streamlit con el comando de la sección siguiente. [Datos y hashes](data/README.md) · [Paquete de inferencia](models/README.md).
+
+El resultado esperado incluye `20/20 checkpoints válidos`, sin mensajes `Revisar:` y con código de salida cero. El ZIP se lee directamente; no debes extraer ni mover los checkpoints.
 
 ## Iniciar y utilizar
 
@@ -61,6 +82,8 @@ $staticDescargado = Join-Path $env:USERPROFILE 'Downloads\static.npz'
 ```
 
 Abre `http://127.0.0.1:8501`. Selecciona ubicación, horizonte y **Consultar pronóstico**. Revisa la fuente, cobertura y hora de descarga antes de interpretar los indicadores. Variable, hora del mapa, mapa base, editor y filtros trabajan sobre la consulta cargada.
+
+Al terminar una consulta correcta verás **GFS disponible** y **WRF / A22 disponible**, el mapa regional, indicadores de mínima y celdas bajo cero, series horarias y comparación GFS/WRF. La etiqueta A22 identifica siempre Final Refit. Se representan seis gráficos. La primera consulta descarga GFS y ejecuta los 20 miembros en CPU; tarda más que cambiar un filtro. El editor «Modificar área» permite arrastrar las esquinas y aplicar la selección.
 
 Los indicadores de riesgo abarcan el dominio; las series siguen la celda próxima a la ubicación. Los filtros limitan el mapa principal. Una actualización fallida conserva la consulta anterior e informa del error. Si A22 no puede producir WRF, se muestra GFS con el motivo de indisponibilidad.
 
@@ -83,13 +106,13 @@ Con una consulta GFS anterior en `app/salidas/a22/gfs_a22.npz`:
 
 El segundo comando ejecuta las celdas del [notebook A22](train/THE_AVENGERZ_A22_REPRODUCIBLE_INFERENCE.ipynb) sin instalar Jupyter. Su modo `offline` no consulta la red.
 
-Para reproducción histórica, coloca los datos oficiales y el ZIP original privado según [la guía](train/README.md), y establece `A22_REPRO_MODE=historical`. La ejecución histórica de 792 horas **no se repitió en esta preparación**, porque esos datos no están presentes.
+La [guía de reproducción histórica](train/README.md) requiere los datos oficiales y el ZIP original privado. En el cierre técnico se localizaron y verificaron sus hashes y **las dos auditorías de 792 horas por separado**: paridad tensorial exacta; la segunda corrige el redondeo del CSV. Se verificó la evidencia existente sin repetir innecesariamente la inferencia ni el entrenamiento. [Registro agregado](docs/evidence/A22/closure_historical.json).
 
-Resultados comprobados: **59 pruebas Python y 6 JavaScript aprobadas**, carga estricta de 20 checkpoints, inferencia offline real de 24 horas, paridad exacta de la optimización respecto del código respaldado, notebook offline completo y arranque HTTP local. [Evidencia, comandos y límites](docs/QA_REGRESION.md).
+Resultados comprobados en **una copia temporal con `.venv` nuevo**: **59 pruebas Python y 6 JavaScript aprobadas**, descarga del asset público, importación del static oficial, carga estricta de 20 checkpoints, inferencia archivada y una consulta GFS nueva con 24 horas A22 reales. Chrome mostró seis gráficos y permitió editar el área. También pasaron el notebook offline y el arranque HTTP. La paridad exacta de la optimización se conserva como evidencia anterior. [Evidencia, comandos y límites](docs/QA_REGRESION.md).
 
 ## Alcance
 
-La malla nominal de 3 km no garantiza precisión meteorológica de 3 km. GFS operativo puede diferir del histórico y combinar ciclos publicados. El umbral bajo cero orienta vigilancia; no confirma daño agrícola. La auditoría histórica conserva `audit_independent: false`. No se ha realizado validación con observaciones de campo ni se verificó una consulta meteorológica externa nueva durante estas pruebas.
+La malla nominal de 3 km no garantiza precisión meteorológica de 3 km. GFS operativo puede diferir del histórico y combinar ciclos publicados. El umbral bajo cero orienta vigilancia; no confirma daño agrícola. La auditoría histórica conserva `audit_independent: false`. La consulta meteorológica externa funcionó en el cierre técnico; no constituye validación con observaciones de campo ni reproducción completa del entrenamiento.
 
 ## Documentación y licencia
 

@@ -1,0 +1,257 @@
+{
+  "verified_at": "2026-12-09T00:39:03.530092+00:00",
+  "status": "PASS",
+  "verification": "existing_historical_outputs_against_original_reference_and_official_inputs",
+  "new_historical_inference": false,
+  "retrained": false,
+  "audit_independent": false,
+  "official_hashes": {
+    "train.npz": "f5120b7a7cf5661e8e4143a726f2d22d13905d11d878afb60c8ff5cd02444844",
+    "test.npz": "97894492e5caae72e45b09f0d4d8bd87e03c12e5029f33d276b353870aa5c0bd",
+    "static.npz": "0e181ff372a9a33fdbbcede81da6ddd2da8208f15b94594d78d3f10464852165",
+    "sample_submission.csv": "507d20c815b09f253b43696dc611312355672f1552d2b313e940b32f7f0ca6a7"
+  },
+  "signature": "2289c0d553949f4f883ffb5392d4af32cc448aeefbb25b754f428e83dd10b099",
+  "original_zip_sha256": "2ef30e44a3a1d4f9e877d8cd902331cd93a28b795d14a16fff6fe39ab388b07c",
+  "original_submission_sha256": "9b098e31ccdbc4c26490bc6bd26a071cfc13678c260546e96fd22736a8312c25",
+  "checkpoints_loaded_strictly": 20,
+  "original_files_hashed": 23,
+  "test_time_first": "2024070200",
+  "test_time_last": "2024080423",
+  "audits": [
+    {
+      "label": "original",
+      "files": {
+        "decision": {
+          "name": "decision_A22_AUDIT.json",
+          "sha256": "5178b9c722d6360b99d612dcb7e05a716e55fa33ff3645e14e58bd05b28909f0"
+        },
+        "tensors": {
+          "name": "reproduced_A22.npz",
+          "sha256": "a9b9bbdc19327504a6819496bdacf18e4bf893f05eaed0c4b8e6a244b0c615b2"
+        },
+        "parity": {
+          "name": "parity_A22.csv",
+          "sha256": "c0ad7c258d539180516ff5be10c5ee9b8b32b0d623db68badd9b4cca720e8014"
+        },
+        "submission": {
+          "name": "submission_A22_REPRODUCED.csv",
+          "sha256": "ec6b5ccaa3570e08813bf94c8a74c1c4102982664ffbf85a23b84ac8f4c7b2ab"
+        }
+      },
+      "recorded_device": "cuda",
+      "recorded_seconds": 20.959481509,
+      "hours": 792,
+      "tensor_metrics": [
+        {
+          "component": "core",
+          "variable": "RH",
+          "max_abs": 0.0,
+          "rmse": 0.0
+        },
+        {
+          "component": "core",
+          "variable": "T",
+          "max_abs": 0.0,
+          "rmse": 0.0
+        },
+        {
+          "component": "core",
+          "variable": "U",
+          "max_abs": 0.0,
+          "rmse": 0.0
+        },
+        {
+          "component": "core",
+          "variable": "V",
+          "max_abs": 0.0,
+          "rmse": 0.0
+        },
+        {
+          "component": "wind",
+          "variable": "RH",
+          "max_abs": 0.0,
+          "rmse": 0.0
+        },
+        {
+          "component": "wind",
+          "variable": "T",
+          "max_abs": 0.0,
+          "rmse": 0.0
+        },
+        {
+          "component": "wind",
+          "variable": "U",
+          "max_abs": 0.0,
+          "rmse": 0.0
+        },
+        {
+          "component": "wind",
+          "variable": "V",
+          "max_abs": 0.0,
+          "rmse": 0.0
+        },
+        {
+          "component": "prediction",
+          "variable": "RH",
+          "max_abs": 0.0,
+          "rmse": 0.0
+        },
+        {
+          "component": "prediction",
+          "variable": "T",
+          "max_abs": 0.0,
+          "rmse": 0.0
+        },
+        {
+          "component": "prediction",
+          "variable": "U",
+          "max_abs": 0.0,
+          "rmse": 0.0
+        },
+        {
+          "component": "prediction",
+          "variable": "V",
+          "max_abs": 0.0,
+          "rmse": 0.0
+        }
+      ],
+      "parity_passed": true,
+      "rows": 646800,
+      "official_sample_order_verified": true,
+      "spatial_indexing_verified": true,
+      "csv_numeric_equal": false,
+      "csv_bytes_equal": false,
+      "csv_max_abs_by_variable": {
+        "RH": 0.0010000000000047748,
+        "T": 0.0010000000000331966,
+        "U": 0.0010000000000012221,
+        "V": 0.001000000000000334
+      },
+      "decision_pre_save_max_abs_by_variable": {
+        "RH": 0.0010034790039128438,
+        "T": 0.0010151367187631877,
+        "U": 0.0010001907348629047,
+        "V": 0.0010003585815425708
+      },
+      "corrected_float64_rounding": false
+    },
+    {
+      "label": "redondeo_corregido",
+      "files": {
+        "decision": {
+          "name": "decision_A22_AUDIT (1).json",
+          "sha256": "e82f2b9347e3c60f62594c5b283aea5c5a79c7049708882738e43afa6d1586f7"
+        },
+        "tensors": {
+          "name": "reproduced_A22 (1).npz",
+          "sha256": "a9b9bbdc19327504a6819496bdacf18e4bf893f05eaed0c4b8e6a244b0c615b2"
+        },
+        "parity": {
+          "name": "parity_A22 (1).csv",
+          "sha256": "c0ad7c258d539180516ff5be10c5ee9b8b32b0d623db68badd9b4cca720e8014"
+        },
+        "submission": {
+          "name": "submission_A22_REPRODUCED (1).csv",
+          "sha256": "ce9b48025c7d27df559ed764bb9d2e4e4067a422cc42afca371fe54f37770392"
+        }
+      },
+      "recorded_device": "cuda",
+      "recorded_seconds": 14.688174007000043,
+      "hours": 792,
+      "tensor_metrics": [
+        {
+          "component": "core",
+          "variable": "RH",
+          "max_abs": 0.0,
+          "rmse": 0.0
+        },
+        {
+          "component": "core",
+          "variable": "T",
+          "max_abs": 0.0,
+          "rmse": 0.0
+        },
+        {
+          "component": "core",
+          "variable": "U",
+          "max_abs": 0.0,
+          "rmse": 0.0
+        },
+        {
+          "component": "core",
+          "variable": "V",
+          "max_abs": 0.0,
+          "rmse": 0.0
+        },
+        {
+          "component": "wind",
+          "variable": "RH",
+          "max_abs": 0.0,
+          "rmse": 0.0
+        },
+        {
+          "component": "wind",
+          "variable": "T",
+          "max_abs": 0.0,
+          "rmse": 0.0
+        },
+        {
+          "component": "wind",
+          "variable": "U",
+          "max_abs": 0.0,
+          "rmse": 0.0
+        },
+        {
+          "component": "wind",
+          "variable": "V",
+          "max_abs": 0.0,
+          "rmse": 0.0
+        },
+        {
+          "component": "prediction",
+          "variable": "RH",
+          "max_abs": 0.0,
+          "rmse": 0.0
+        },
+        {
+          "component": "prediction",
+          "variable": "T",
+          "max_abs": 0.0,
+          "rmse": 0.0
+        },
+        {
+          "component": "prediction",
+          "variable": "U",
+          "max_abs": 0.0,
+          "rmse": 0.0
+        },
+        {
+          "component": "prediction",
+          "variable": "V",
+          "max_abs": 0.0,
+          "rmse": 0.0
+        }
+      ],
+      "parity_passed": true,
+      "rows": 646800,
+      "official_sample_order_verified": true,
+      "spatial_indexing_verified": true,
+      "csv_numeric_equal": true,
+      "csv_bytes_equal": false,
+      "csv_max_abs_by_variable": {
+        "RH": 0.0,
+        "T": 0.0,
+        "U": 0.0,
+        "V": 0.0
+      },
+      "decision_pre_save_max_abs_by_variable": {
+        "RH": 0.0,
+        "T": 0.0,
+        "U": 0.0,
+        "V": 0.0
+      },
+      "corrected_float64_rounding": true
+    }
+  ]
+}

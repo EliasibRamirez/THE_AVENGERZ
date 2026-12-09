@@ -2,9 +2,19 @@
 
 ## Distribución de inferencia
 
-`A22_INFERENCE.zip`: **136 436 602 bytes**, 23 entradas bajo `A22_FINAL_REFIT/`.
+`A22_INFERENCE.zip` ya está publicado como asset del [Release público v1.0.0](https://github.com/EliasibRamirez/THE_AVENGERZ/releases/tag/v1.0.0): **136 436 602 bytes**, 23 entradas bajo `A22_FINAL_REFIT/`.
 
-Incluye configuración, manifiesto y normalización originales, más Core/Wind × UNet/FNO × semillas 123, 1132, 2141, 3150 y 4159. Los 20 checkpoints se conservaron byte por byte.
+Incluye configuración, manifiesto y parámetros de normalización originales, más **20 checkpoints**: Core/Wind × UNet/FNO × semillas 123, 1132, 2141, 3150 y 4159. Los checkpoints se conservaron byte por byte.
+
+El paquete no está versionado en Git ni incluido en los ZIP automáticos del código fuente. Para descargarlo desde la raíz del proyecto:
+
+```powershell
+.\scripts\descargar_modelo.ps1
+```
+
+El script descarga el asset de GitHub Releases y verifica automáticamente su SHA-256 antes de instalarlo en `models/A22_INFERENCE.zip`. También está disponible la [descarga directa de v1.0.0](https://github.com/EliasibRamirez/THE_AVENGERZ/releases/download/v1.0.0/A22_INFERENCE.zip).
+
+Si Windows bloquea el script por firma, usa `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\descargar_modelo.ps1`. La política sólo se aplica a ese proceso. Después ejecuta `.\.venv\Scripts\python.exe -I -B scripts\diagnosticar_entorno.py --perfil modelo`: debe confirmar `20/20 checkpoints válidos`. No es necesario extraer el ZIP.
 
 SHA-256:
 
@@ -28,13 +38,15 @@ Contiene, además de los pesos, referencias de test, submission y logs. No se pu
 
 ## Reproducir el empaquetado
 
+`scripts/preparar_inferencia.py` es una herramienta de mantenimiento que requiere el ZIP original privado `models/A22_FINAL_REFIT_RESULTADOS.zip`. **No es necesaria para los usuarios que simplemente quieren ejecutar el producto**: basta con descargar el asset publicado mediante `scripts/descargar_modelo.ps1`.
+
 ```powershell
 .\.venv\Scripts\python.exe -I -B scripts\preparar_inferencia.py
 ```
 
 El script exige el hash original y no sobrescribe un destino existente. Utiliza una lista cerrada y verifica cada archivo de salida.
 
-El ZIP de inferencia supera 100 MiB: se distribuirá como asset de Release, no como blob normal. El Release no se ha publicado durante esta preparación. [Guía de publicación](../docs/PUBLICACION_GITHUB.md).
+El ZIP de inferencia se distribuye como asset del Release v1.0.0, fuera del historial Git. [Registro de publicación](../docs/PUBLICACION_GITHUB.md).
 
 ## Geografía y licencias
 
