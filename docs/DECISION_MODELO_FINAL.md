@@ -22,7 +22,7 @@ La selección de A22 considera conjuntamente:
 
 No se dispone del paquete completo de artefactos originales de entrenamiento de A20, incluidos los checkpoints A16+A20. Su resultado de Kaggle se conserva como evidencia comparativa, pero no se afirma reproducibilidad completa ni se integra al dashboard. A17 permanece exclusivamente como referencia histórica. Las submissions A17, A20 y A23 no están presentes como CSV locales en esta entrega; sus resultados están documentados mediante la captura.
 
-La evidencia actual distingue inferencia offline archivada, paridad de la optimización, serialización de referencia y auditoría histórica. No se repitió una inferencia histórica de 792 horas ni una evaluación meteorológica independiente. Se conserva `audit_independent: false`.
+La evidencia actual distingue inferencia archivada, consulta GFS nueva en instalación limpia, paridad de la optimización y auditoría histórica. Se verificaron las dos auditorías existentes de 792 horas contra los datos oficiales y la referencia original, sin repetir innecesariamente la inferencia. No se realizó evaluación meteorológica independiente. Se conserva `audit_independent: false`. [Cierre histórico](evidence/A22/closure_historical.json).
 
 Los CSV de submissions y las predicciones privadas de test se excluyen de GitHub. El paquete público `A22_INFERENCE.zip` contiene exclusivamente los artefactos necesarios para la inferencia.
 

@@ -49,18 +49,20 @@ Falta el paquete completo de artefactos originales de entrenamiento de A20, incl
 - Arranque Streamlit: HTTP 200 en salud y página principal; proceso detenido al terminar.
 - Notebook offline completo: 25 horas archivadas y CSV de 61 250 filas vuelto a leer y comprobado.
 
-La referencia congelada permite reconstruir los valores del CSV de 646 800 filas sin diferencias numéricas tras leer ambos archivos. Los bytes no coinciden: `csv_exact_match: false`. Esta comprobación usa la referencia y los IDs del CSV del paquete; no constituye una nueva inferencia de las 792 horas ni una validación del sample oficial ausente.
+La reconstrucción anterior de la referencia congelada conserva los valores del CSV de 646 800 filas con bytes distintos. En el cierre técnico se verificaron además los cuatro datos oficiales y las dos auditorías históricas por separado: tiempos, orientación e IDs del sample oficial correctos; error tensorial máximo cero en Core, Wind y mezcla para las 792 horas. La primera auditoría conserva su diferencia de redondeo; la segunda coincide numéricamente con la submission original, con bytes distintos.
+
+La instalación limpia en una copia temporal creó un `.venv` nuevo, instaló 49 distribuciones y descargó el asset público mediante el script del proyecto. Pasaron el diagnóstico, las 59 pruebas Python y las 6 JavaScript, sin omisiones. Una consulta GFS externa nueva produjo 24 horas A22 `(24,70,35,4)`, finitas. Chrome ejecutó la aplicación real, mostró seis gráficos y verificó arrastre/aplicación del editor. [Evidencia del cierre](docs/evidence/A22/closure_clean_install.json).
 
 ## Límites y reproducibilidad
 
-No se repitió la inferencia histórica de 792 horas porque faltan `train.npz`, `test.npz` y `sample_submission.csv`. La evidencia histórica GPU se conserva separada. `audit_independent: false`: la auditoría histórica no es una evaluación independiente.
+Se localizaron y validaron los datos oficiales; se verificó la evidencia histórica GPU existente sin repetir innecesariamente la inferencia de 792 horas. Las dos auditorías se conservan separadas en [el registro](docs/evidence/A22/closure_historical.json). `audit_independent: false`: esta comprobación no es una evaluación independiente ni una reproducción completa del entrenamiento.
 
-La consulta archivada carece de metadatos de procedencia del nuevo esquema; no se certificaron independientemente su ciclo ni muestreo nativo. No se ejecutaron consultas meteorológicas externas nuevas ni evaluación de exactitud contra estaciones.
+La consulta archivada anterior carece de metadatos de procedencia del nuevo esquema; no se certificaron retrospectivamente su ciclo ni muestreo nativo. La consulta externa nueva sí utiliza el esquema operativo y funcionó; el proveedor no identifica un único ciclo GFS. No se evaluó exactitud contra estaciones.
 
 Una malla de 3 km no acredita exactitud de 3 km. Temperatura bajo 0 °C no equivale a daño del cultivo. Open-Meteo, las teselas y el CDN del editor requieren conexión cuando se utiliza el producto en vivo.
 
 ## Distribución
 
-El repositorio contiene código, documentación, pruebas, notebook y hashes. Los pesos se preparan en `models/A22_INFERENCE.zip`, sin test, submissions ni logs. El Release todavía no se publica. `static.npz` se obtiene por acceso autorizado a Kaggle y se excluye del repositorio por no haberse acreditado su redistribución.
+El repositorio público contiene código, documentación, pruebas, notebook y hashes, integrado en `main` mediante PR #1, commit `df4f3a6`. Los pesos están publicados como asset `A22_INFERENCE.zip` del [Release v1.0.0](https://github.com/EliasibRamirez/THE_AVENGERZ/releases/tag/v1.0.0), sin test, submissions ni logs. `static.npz` se obtiene por acceso autorizado a Kaggle y se excluye del repositorio por no haberse acreditado su redistribución. Los ajustes del cierre técnico permanecen locales, sin staging ni nuevas operaciones de publicación.
 
 [Instalación y uso](README.md) · [QA y evidencia](docs/QA_REGRESION.md) · [Publicación](docs/PUBLICACION_GITHUB.md).

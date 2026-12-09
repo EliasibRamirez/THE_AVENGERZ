@@ -29,6 +29,6 @@ La captura identifica A20 y A22 como las dos submissions finales seleccionadas e
 - A17 (0.51651) y A20 (0.51643) tienen Public Scores superiores a A22 (0.51298). A17 figura exclusivamente como referencia histórica; A20 es una referencia comparativa no integrada.
 - A22 es el modelo definitivo por su integración efectiva con el dashboard, la disponibilidad de su arquitectura e implementación, sus 20 checkpoints originales y normalización, y las verificaciones técnicas de carga, inferencia y reproducibilidad del producto. La selección no implica superioridad de A22 en Kaggle.
 - No se dispone del paquete completo de artefactos originales de entrenamiento de A20, incluidos los checkpoints de su base A16 y del especialista A20. Por ello no se afirma reproducibilidad completa de A20.
-- La validación técnica de A22 no equivale a una evaluación meteorológica independiente. La inferencia histórica de 792 horas no se repitió en esta preparación por falta de datos oficiales; se conserva `audit_independent: false`.
+- La validación técnica de A22 no equivale a una evaluación meteorológica independiente. En el cierre técnico se localizaron los datos oficiales y se cotejaron las dos auditorías históricas de 792 horas por separado, sin repetir innecesariamente la inferencia. Se conserva `audit_independent: false`. [Evidencia](evidence/A22/closure_historical.json).
 
 El Public Score es una métrica del leaderboard público. No se infiere de él el Private Score ni la posición final del equipo.

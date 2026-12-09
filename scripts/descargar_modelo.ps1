@@ -3,11 +3,14 @@ param(
     [ValidateNotNullOrEmpty()]
     [string]$Url = 'https://github.com/EliasibRamirez/THE_AVENGERZ/releases/latest/download/A22_INFERENCE.zip',
 
-    [string]$Destino = (Join-Path (Split-Path -Parent $PSScriptRoot) 'models\A22_INFERENCE.zip')
+    [string]$Destino
 )
 
 $ErrorActionPreference = 'Stop'
 $raiz = Split-Path -Parent $PSScriptRoot
+if (-not $Destino) {
+    $Destino = Join-Path $raiz 'models\A22_INFERENCE.zip'
+}
 $hashFile = Join-Path $raiz 'models\A22_INFERENCE_SHA256.txt'
 if (-not (Test-Path -LiteralPath $hashFile -PathType Leaf)) {
     throw "No existe el manifiesto SHA-256: $hashFile"
@@ -23,7 +26,7 @@ $directorio = Split-Path -Parent $Destino
 New-Item -ItemType Directory -Force -Path $directorio | Out-Null
 $temporal = "$Destino.download"
 try {
-    Invoke-WebRequest -Uri $Url -OutFile $temporal -TimeoutSec 120
+    Invoke-WebRequest -Uri $Url -OutFile $temporal -TimeoutSec 120 -UseBasicParsing
     $actual = (Get-FileHash -LiteralPath $temporal -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($actual -ne $esperado) {
         throw "SHA-256 incorrecto. Esperado: $esperado; recibido: $actual. El archivo no se instalara."

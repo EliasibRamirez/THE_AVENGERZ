@@ -1,12 +1,16 @@
 # QA de regresión · THE AVENGERZ
 
-Verificación local del 8 de diciembre de 2026. Los registros agregados están en [evidence/A22](evidence/A22/README.md). No se consultó un pronóstico externo nuevo ni se entrenó.
+Cierre técnico verificado el 8 de diciembre de 2026 en una copia temporal del estado local, con un entorno virtual nuevo. No se entrenó ni se modificó ningún peso. [Instalación limpia](evidence/A22/closure_clean_install.json) · [Auditorías históricas](evidence/A22/closure_historical.json).
 
-## Entorno
+## Instalación desde cero
 
-Python 3.14.3 x64, pip 25.3, PyTorch 2.15.0 CPU, Streamlit 1.68.0, NumPy 2.5.5, pandas 3.1.2 y Plotly 6.9.0. Se instalaron 49 distribuciones contando pip. `pip check`: `No broken requirements found.` TensorFlow, SciPy y Jupyter no están instalados.
+Windows x64, CPython 3.14.3 base independiente. `scripts/crear_entorno_entrega.ps1 -Perfil desarrollo` creó `.venv` e instaló los requirements oficiales y sus restricciones: 49 distribuciones contando pip. PyTorch 2.15.0 CPU, Streamlit 1.68.0, NumPy 2.5.5, pandas 3.1.2 y Plotly 6.9.0. `pip check`: `No broken requirements found.` No se instalaron TensorFlow, SciPy ni Jupyter.
 
-## Pruebas ejecutadas
+La copia inicial sólo contenía los 85 archivos de fuente; se sincronizaron las correcciones antes de probar. Se excluyeron entornos, credenciales y datos privados. Se descargó el asset público mediante el script corregido y se importó separadamente el static oficial autorizado. Para la prueba archivada se suministró explícitamente un caché privado. Los imports de las dependencias se resolvieron dentro del entorno nuevo; se retiraron las variables opcionales de rutas A22 y Python.
+
+La prueba detectó un fallo real de Windows PowerShell 5.1 al evaluar el destino predeterminado del descargador en los parámetros. Se movió su cálculo al cuerpo y se añadió `-UseBasicParsing`. La descarga corregida pasó: 136 436 602 bytes y SHA-256 `92136a85c7ad03af423cf623deeb6f2fa55eb4f0ec51ad6f63e7783e93921221`. Una descarga deliberadamente incorrecta fue rechazada sin instalarla ni dejar el temporal. El bloqueo de scripts sin firma se resolvió en un proceso con `-ExecutionPolicy Bypass`, sin cambiar políticas del sistema; la alternativa está documentada en el README.
+
+## Pruebas ejecutadas en el entorno nuevo
 
 | Suite | Ejecutadas | Aprobadas | Fallidas | Omitidas |
 |---|---:|---:|---:|---:|
@@ -16,57 +20,44 @@ Python 3.14.3 x64, pip 25.3, PyTorch 2.15.0 CPU, Streamlit 1.68.0, NumPy 2.5.5, 
 | test_checkpoints_reales.py | 2 | 2 | 0 | 0 |
 | editor_area.test.mjs | 6 | 6 | 0 | 0 |
 
-Total: **59 casos Python y 6 JavaScript**. La suite Python completa tardó 13.435 s. Se conservan los 47 casos Python y tres JavaScript originales y se añadieron 12 y tres, respectivamente. Node.js utilizado: 24.22.1, localizado en una instalación existente del equipo.
+Total: **59 pruebas Python y 6 JavaScript**, sin omisiones. La suite unittest midió 15.087 s; JavaScript, 178.603 ms con Node.js 24.22.1. Los tiempos no incluyen toda la preparación del proceso y varían entre equipos.
 
-Las nuevas pruebas cubren lags futuros ausentes, carga real y hashes de los 20 checkpoints, inferencia archivada, lectura del CSV guardado, procedencia del caché, fallos de conexión, límite de reintentos, unidades, retención de resultados y filtros, directorio de trabajo del notebook y almacenamiento del editor.
+Pasaron también el diagnóstico del perfil modelo, carga estricta de los 20 checkpoints y sus hashes, integración neuronal archivada, notebook completo, verificación de ambas auditorías, arranque Streamlit y rechazo de descarga con hash incorrecto.
 
-## Modelo e integración real
+## Inferencia archivada y notebook
 
-`scripts/verificar_producto.py` utilizó las 33 horas de una consulta GFS archivada y seleccionó 24 objetivos con contexto completo: del `2026120719` al `2026120818`, UTC. La red ejecutó sus 20 miembros en CPU.
+La integración archivada seleccionó 24 objetivos del `2026120719` al `2026120818` UTC, con contexto completo. Salida `(24,70,35,4)`, float32 finita. Carga estricta: 1.248 s; inferencia CPU: 9.205 s; controlador: 9.374 s. Pico del proceso: 505 204 736 bytes, incluyendo PyTorch y AppTest. El caché conservó su hash y la salida se representó en seis gráficos.
 
-| Comprobación | Resultado |
-|---|---|
-| Deserialización y load_state_dict(strict=True) | 20/20 |
-| Configuración, normalización y geografía | Válidas |
-| Salida | `(24,70,35,4)`, float32, finita |
-| RH | 33.88275 a 100 % |
-| T | 269.22745 a 300.58389 K |
-| U | −8.34641 a 8.40133 m/s |
-| V | −7.10846 a 10.68842 m/s |
-| Carga de los 20 miembros | 1.2604 s |
-| Inferencia | 9.3420 s |
-| Recorrido controlador/predictor | 9.5772 s |
-| Pico del proceso de verificación | 513 200 128 bytes, aproximadamente 489 MiB |
+El notebook ejecutó todas sus celdas sin Jupyter: 25 horas, 20 miembros, 10.187 s de inferencia y CSV de 61 250 filas vuelto a leer. Su modo offline no evalúa exactitud meteorológica.
 
-La memoria corresponde al proceso completo, incluidos PyTorch, comparación con el código original y AppTest; no es una medición aislada de memoria adicional de la red. Los tiempos dependen del equipo y de la carga del sistema.
+Se conserva como evidencia anterior `verification_final.json`: la optimización de memoria produjo tensores Core, Wind y finales exactamente iguales al código respaldado sobre 24 horas. No se alteró el código del predictor durante este cierre. El archivo archivado anterior no certifica retrospectivamente un único ciclo ni muestreo nativo.
 
-Se comparó la implementación optimizada con `inferencia.py` respaldado antes de editar. Core, Wind y mezcla final coinciden exactamente: error máximo cero en las cuatro variables. Esta paridad acredita que la optimización conserva resultados sobre esta entrada; no es una evaluación meteorológica ni la reproducción del test oficial.
+## Consulta externa y navegador reales
 
-El controlador recibió GFS archivado, ejecutó A22 real y produjo WRF validado. AppTest representó esa salida en seis gráficos. Se bloquearon las peticiones HTTP meteorológicas durante esa comprobación. El archivo GFS archivado no cambió.
+La copia limpia consultó Open-Meteo GFS Global, sin datos sintéticos: 33 horas de entrada `(33,17,13,4)` y 24 objetivos del `2026120900` al `2026120923` UTC. A22 produjo `(24,70,35,4)`, float32 finita. RH: 31.23246 a 100 %; T: 269.03430 a 299.04175 K; U: −8.27797 a 8.10377 m/s; V: −7.40994 a 8.80457 m/s. La comprobación del controlador y AppTest representó seis gráficos.
 
-## Notebook y CSV
+Chrome headless ejecutó **streamlit_app.py real**, sin sustituir adquisición ni predictor. La consulta mostró `WRF / A22 disponible` y seis gráficos; cargó Leaflet, permitió arrastrar una esquina, guardó el borrador y aplicó el área de vuelta al mapa. La captura se revisó localmente y no forma parte del contenido público. Se detuvieron los procesos creados.
 
-Se ejecutaron todas las celdas Python mediante `scripts/ejecutar_notebook.py`, sin Jupyter. Modo offline: 25 horas, 20 checkpoints, 9.9589 s de inferencia y CSV de 61 250 filas guardado y vuelto a leer. La prueba adicional de arranque desde un directorio ajeno al proyecto pasó.
+La prueba adicional de arranque comprobó HTTP 200 en salud y página principal, a los 3.715 s, y detuvo su proceso. Esta prueba HTTP se distingue de la interacción de navegador anterior.
 
-`scripts/verificar_csv_referencia.py` reconstruyó 646 800 filas desde el NPZ congelado y los IDs del CSV original del paquete. Los valores leídos coinciden: error máximo cero en RH/T/U/V. **Los bytes no coinciden: `csv_exact_match: false`**. El CSV generado usa tres decimales fijos y terminadores de línea de Windows; el original no conserva todos los ceros finales y usa LF. No se afirma identidad de archivos.
+## Las dos auditorías históricas, verificadas por separado
 
-Esta reconstrucción no ejecuta inferencia ni verifica un `sample_submission.csv` externo: el sample oficial está ausente. Se mantiene separada de la auditoría histórica.
+Se localizaron en Descargas `train.npz`, `test.npz`, `static.npz`, `sample_submission.csv`, el ZIP privado y los resultados de ambas auditorías. Los cuatro hashes coinciden con `app/modelo/contrato.py`. No se requirió descargar datos ni utilizar credenciales de Kaggle; no se encontraron credenciales en las ubicaciones habituales o variables de proceso revisadas.
 
-## Arranque Streamlit
+`scripts/verificar_auditorias_a22.py` cotejó los 23 archivos originales, cargó estrictamente los 20 miembros y verificó cada decisión contra el hash de su propio CSV. Verificó tiempos `2024070200` a `2024080423`, variables RH/T/U/V, forma `(792,70,35,4)`, índices espaciales y el orden de las 646 800 filas del sample oficial.
 
-`scripts/probar_arranque.py` inició Streamlit sólo en `127.0.0.1:18517`. Salud y página principal respondieron HTTP 200. Tiempo hasta la comprobación: 2.5196 s. El proceso creado se detuvo al finalizar. AppTest ejecutó además el punto de entrada real; HTTP por sí solo no acredita todos los componentes del navegador.
+| Auditoría | Tiempo GPU registrado | Tensores Core/Wind/final | CSV numérico | Bytes frente al original |
+|---|---:|---|---|---|
+| Original, sin sufijo | 20.959 s | Error máximo y RMSE cero en las 4 variables | Diferencia por redondeo float32, aproximadamente 0.001 | Distintos |
+| Segunda, sufijo ` (1)` | 14.688 s | Error máximo y RMSE cero en las 4 variables | Coincide; redondeo float64 corregido | Distintos |
 
-Se realizó además una prueba en Chrome headless con un arnés local excluido de Git: consulta de GFS archivado e inferencia A22 real, seis gráficos, carga del componente Leaflet desde su CDN, arrastre de una esquina, persistencia del borrador y aplicación de la selección de vuelta al mapa. Se bloquearon las llamadas meteorológicas en el servidor de prueba. Los procesos creados se detuvieron. El resultado agregado está en `browser_final.json`; la captura permanece local, fuera del contenido publicable.
+Los NPZ reproducidos tienen el mismo hash, pero cada auditoría conserva su propia decisión y submission. El campo histórico `csv_exact_match` compara valores antes de escribir, **no bytes**. El verificador reproduce ese cálculo y comprueba por separado los CSV leídos. No mezcla el tiempo de una auditoría con el CSV de otra.
 
-## Evidencia histórica y límites
-
-Se conservan `decision_A22_AUDIT.json` y `parity_A22.csv`: la ejecución GPU histórica registra 792 horas, 20 miembros, 20.959 s, paridad tensorial y CSV no idéntico. No se modifica ese registro para aparentar una comprobación nueva.
-
-**No se repitió la inferencia histórica de 792 horas**: faltan `train.npz`, `test.npz` y `sample_submission.csv` oficiales. Tampoco se ejecutó una consulta GFS externa nueva ni se midió exactitud frente a observaciones. `audit_independent: false` se mantiene.
-
-El caché archivado no tiene los metadatos del esquema nuevo. Su ciclo y muestreo nativo no se certificaron independientemente. El esquema operativo nuevo registra procedencia y rechaza cachés antiguos; la prueba archivada no convierte retrospectivamente ese archivo en una entrada certificada.
+Se verificó la evidencia válida existente sin repetir innecesariamente la inferencia histórica ni el entrenamiento. `audit_independent: false` se mantiene. La reproducción completa del entrenamiento no está acreditada por este paquete de inferencia.
 
 ## Comandos
+
+Desde la raíz y después de instalar pesos y static:
 
 ```powershell
 .\.venv\Scripts\python.exe -I -B -m pip check
@@ -75,8 +66,11 @@ El caché archivado no tiene los metadatos del esquema nuevo. Su ciclo y muestre
 node --test tests/editor_area.test.mjs
 .\.venv\Scripts\python.exe -I -B scripts\verificar_producto.py
 .\.venv\Scripts\python.exe -I -B scripts\ejecutar_notebook.py
-.\.venv\Scripts\python.exe -I -B scripts\verificar_csv_referencia.py
 .\.venv\Scripts\python.exe -I -B scripts\probar_arranque.py
 ```
 
-La comparación histórica completa se ejecuta con `python -B -m app.comparar_a22 --artefactos models/A22_FINAL_REFIT_RESULTADOS.zip --data data --device cpu --horas 792`, después de obtener los datos oficiales con acceso autorizado. El paquete público de inferencia no contiene las referencias privadas que utiliza ese comando.
+Los dos comandos offline requieren un caché GFS local; no se distribuye. Node.js sólo es necesario para la suite JavaScript. La comparación histórica nueva, opcional, se ejecuta con `python -B -m app.comparar_a22 --artefactos models/A22_FINAL_REFIT_RESULTADOS.zip --data data --device cpu --horas 792`, con los datos autorizados instalados. El Release público no contiene la referencia privada requerida. [Verificar auditorías ya existentes](../train/README.md).
+
+## Límites externos
+
+El enlace anónimo de Kaggle no permitió verificar públicamente condiciones de acceso o redistribución. El static local oficial funcionó en la instalación limpia; no se publica sin permiso. La consulta externa GFS pasó, pero su endpoint no garantiza un único ciclo y no se evaluó precisión contra estaciones. Estos límites no se confunden con carga de pesos o funcionamiento del dashboard.

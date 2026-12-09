@@ -37,3 +37,7 @@ Solicitudes con dos intentos como máximo, espera breve y presupuesto compartido
 - `A22_REPRO_MODE`: modo del notebook, `offline` o `historical`.
 
 La vista conserva resultados y filtros si falla una actualización. El editor funciona en memoria si el navegador bloquea sessionStorage. Los estilos, distribución y controles visuales aprobados se conservan.
+
+## Verificación del recorrido completo
+
+En una instalación limpia se ejecutó la cadena completa con una descarga Open-Meteo nueva, el asset público A22 y el static oficial importado. Salida real de 24 horas `(24,70,35,4)`, float32 finita. Chrome abrió `streamlit_app.py` sin sustituir adquisición ni predictor, mostró `WRF / A22 disponible` y seis gráficos; también se comprobó el editor. [Evidencia](evidence/A22/closure_clean_install.json). La paridad histórica de 792 horas se verificó por separado desde sus dos auditorías existentes.

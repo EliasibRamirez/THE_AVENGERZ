@@ -28,6 +28,10 @@ $pythonBase = Join-Path $env:LOCALAPPDATA 'Programs\Python\Python314\python.exe'
 
 El script utiliza únicamente `.venv`. Una carpeta existente sin intérprete no se borra ni sobrescribe: primero debe respaldarse fuera del repositorio. El entorno anterior de esta preparación se conservó así antes de reconstruirlo.
 
+Si Windows bloquea scripts descargados por firma, ejecuta `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\crear_entorno_entrega.ps1 -Python $pythonBase -Perfil modelo`. Para descargar los pesos, aplica el mismo prefijo a `scripts\descargar_modelo.ps1`. Esto sólo afecta al proceso iniciado; no modifica la política del sistema.
+
+El cierre técnico repitió la instalación en una copia temporal sin `.venv`, datos ni credenciales iniciales, usando el perfil `desarrollo` (incluye `modelo`). Se creó un entorno nuevo desde Python base independiente y se instalaron 49 distribuciones desde los requirements y restricciones oficiales; pip pudo reutilizar ruedas de su caché. Los imports de dependencias se resolvieron dentro del entorno nuevo, sin usar el anterior ni variables opcionales de A22. [Resultados](evidence/A22/closure_clean_install.json).
+
 Después de obtener los pesos y la geografía:
 
 ```powershell

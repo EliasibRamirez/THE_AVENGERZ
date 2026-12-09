@@ -1,17 +1,19 @@
 # Estado de la versión pública
 
-Preparación local del 8 de diciembre de 2026. **No se ha realizado commit, push ni publicación de Release.**
+Comprobado el 8 de diciembre de 2026: repositorio público `EliasibRamirez/THE_AVENGERZ`, rama predeterminada `main`, PR #1 fusionado y commit de integración `df4f3a6`. El Release `v1.0.0` está publicado con el asset `A22_INFERENCE.zip`, 136 436 602 bytes. [Registro de publicación](PUBLICACION_GITHUB.md).
 
-Producto A22 funcional en la verificación local: 20 checkpoints cargados, inferencia sobre GFS archivado, dashboard AppTest con salida real, HTTP local y serialización comprobados. Python 3.14.3; 59 pruebas Python y 6 JavaScript aprobadas.
+## Cierre técnico local
 
-El notebook offline completó 25 horas. La inferencia histórica de 792 horas no se repitió por falta de datos oficiales. La reconstrucción desde la referencia conserva valores numéricos del CSV, pero no bytes idénticos. `audit_independent: false`.
+Los ajustes de documentación y del descargador permanecen en la rama local `checkpoint/dashboard-integrado-20261207`, HEAD `965ab37`, sin staging ni nuevos commits o push. Los tres cambios documentales previos se conservaron y ampliaron con las correcciones justificadas del cierre.
 
-## Distribución preparada
+Una copia temporal creó un entorno nuevo con Python 3.14.3 x64 y 49 distribuciones. Pasaron pip check, diagnóstico, 59 pruebas Python y 6 JavaScript sin omisiones. Se descargó el asset público con su hash correcto y se importó el static oficial. Una consulta GFS nueva ejecutó A22 real durante 24 horas; Chrome mostró seis gráficos y verificó el editor de área. [Evidencia](evidence/A22/closure_clean_install.json).
 
-Código, documentos, pruebas, notebook y hashes en Git. `models/A22_INFERENCE.zip` como asset de Release: 23 archivos, sin predicciones de test ni submission. ZIP original, datos, cachés y entornos excluidos.
+Se localizaron los datos oficiales y se verificaron las dos auditorías anteriores de 792 horas por separado: paridad tensorial exacta y CSV numéricamente coincidente en la segunda, con bytes distintos. No fue necesario repetir la inferencia histórica. [Registro](evidence/A22/closure_historical.json).
 
-`static.npz` permanece local y excluido; se documenta su obtención autorizada porque no se acreditó permiso de redistribución. El uso por un tercero requiere acceso legítimo a ese archivo.
+## Distribución y límites
 
-No se certificó una nueva consulta al proveedor, una única procedencia de ciclo para el archivo archivado, precisión de campo ni despliegue público en Internet.
+Código, documentación, pruebas, notebook y hashes en Git. Pesos, configuración y normalización en el asset de Release, fuera de Git y de sus ZIP automáticos. ZIP original privado, datasets, static, submissions, predicciones, cachés, credenciales, entornos y respaldos excluidos.
 
-[Instalación](../README.md) · [QA](QA_REGRESION.md) · [Publicación](PUBLICACION_GITHUB.md).
+El uso por terceros requiere acceso legítimo al static oficial. No se acreditó permiso para redistribuirlo. Se conserva `audit_independent: false`; la inferencia verificable no equivale a reproducción completa del entrenamiento, validación de campo ni garantía de un único ciclo GFS.
+
+[Instalación](../README.md) · [QA](QA_REGRESION.md) · [Cierre técnico](CIERRE_TECNICO.md).
